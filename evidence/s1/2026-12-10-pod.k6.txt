@@ -1,0 +1,25 @@
+    checks_succeeded...: 99.98% 22296 out of 22299
+    checks_failed......: 0.01%  3 out of 22299
+
+    ✗ ok
+      ↳  99% — ✓ 22296 / ✗ 3
+
+    HTTP
+    http_req_duration..............: avg=43.12ms min=2.59ms med=6.17ms max=5s    p(90)=8.48ms p(95)=9.55ms
+      { expected_response:true }...: avg=42.45ms min=2.59ms med=6.17ms max=4.99s p(90)=8.47ms p(95)=9.54ms
+    http_req_failed................: 0.01%  3 out of 22299
+    http_reqs......................: 22299  148.652484/s
+
+    EXECUTION
+    dropped_iterations.............: 202    1.346599/s
+    iteration_duration.............: avg=43.29ms min=2.69ms med=6.34ms max=5s    p(90)=8.66ms p(95)=9.78ms
+    iterations.....................: 22299  148.652484/s
+    vus............................: 1      min=0          max=290
+    vus_max........................: 300    min=100        max=300
+
+    NETWORK
+    data_received..................: 21 MB  139 kB/s
+    data_sent......................: 1.6 MB 11 kB/s
+
+
+

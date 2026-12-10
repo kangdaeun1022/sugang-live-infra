@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('대결 모드')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: header}"></div>
+<main class="wrap">
+    <p class="muted"><a href="/">← 모드 선택</a></p>
+    <h1>대결 모드</h1>
+    <p class="lead">내 시간표로 세트를 만들고 기록으로 겨루거나, 친구들과 정해진 시각에 실제 정원을 두고 경쟁합니다. 기록은 서버 수신 시각 기준이라 내 컴퓨터 시계와 상관없습니다.</p>
+
+    <section class="card" th:if="${participant == null}">
+        <h2>닉네임 정하기</h2>
+        <p class="muted">학번은 받지 않습니다. 순위에 보일 이름만 정해 주세요.</p>
+        <form method="post" action="/nickname" class="row">
+            <input type="hidden" name="next" th:value="${next}">
+            <input name="nickname" maxlength="20" placeholder="닉네임 (1~20자)" required>
+            <button type="submit">시작</button>
+        </form>
+        <p class="error" th:if="${error}" th:text="${error}"></p>
+    </section>
+
+    <section class="card" th:if="${participant != null}">
+        <h2><span th:text="${participant.nickname()}">닉네임</span> 님</h2>
+        <div class="row">
+            <a class="button" href="/sets/new">내 시간표로 연습 세트 만들기</a>
+        </div>
+        <form class="row" onsubmit="location.href='/sets/' + this.code.value.trim().toUpperCase(); return false;">
+            <input name="code" maxlength="8" placeholder="공유 코드 8자리" required>
+            <button type="submit">공유 세트 열기</button>
+        </form>
+    </section>
+</main>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

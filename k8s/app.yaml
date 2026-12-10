@@ -1,0 +1,147 @@
+# sugang-live on K8s. ${DB_HOST} is filled by scripts/deploy.sh from terraform output.
+# Secrets (DB_PASSWORD, APP_COOKIE_SECRET) are NOT here: scripts/create-secret.sh creates them.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sugang
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sugang-config
+  namespace: sugang
+data:
+  DB_URL: "jdbc:mysql://${DB_HOST}:3306/sugang_live?serverTimezone=Asia/Seoul&characterEncoding=UTF-8"
+  DB_USERNAME: "sugang"
+  APP_COOKIE_SECURE: "false" # plain HTTP inside the course network; set true behind TLS
+  MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+  APP_LIVE_APPLY_CONCURRENCY: "0"
+  # Hikari default is 10 connections per pod; raised to 30 after load test (evidence/05).
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "30"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sugang
+  namespace: sugang
+spec:
+  replicas: 3
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels: { app: sugang }
+  template:
+    metadata:
+      labels: { app: sugang }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8080"
+    spec:
+      # Spread replicas over nodes so one node failure never takes every replica.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app: sugang }
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false # the app never calls the Kubernetes API
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      containers:
+        - name: app
+          image: kangdaeun/sugang-live:0.2.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef: { name: sugang-config }
+            - secretRef: { name: sugang-secret }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp } # JVM and Tomcat need a writable /tmp
+          resources:
+            requests: { cpu: 250m, memory: 512Mi } # HPA needs a CPU request
+            limits: { cpu: "1", memory: 768Mi }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            initialDelaySeconds: 45
+            periodSeconds: 10
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sugang
+  namespace: sugang
+spec:
+  type: NodePort
+  selector: { app: sugang }
+  ports:
+    - port: 80
+      targetPort: 8080
+      nodePort: 30080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: sugang
+  namespace: sugang
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: sugang
+  minReplicas: 3
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 60 }
+---
+# Keeps at least 2 of 3 pods during voluntary disruptions (node drain, rolling node upgrade).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: sugang
+  namespace: sugang
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels: { app: sugang }
+---
+# Only the VM network and the cluster's own pod range may reach the app port.
+# First version allowed only 10.0.0.0/16 and dropped ~25% of requests when kube-proxy forwarded to a pod on another node (evidence/05).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sugang-ingress
+  namespace: sugang
+spec:
+  podSelector:
+    matchLabels: { app: sugang }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock: { cidr: 10.0.0.0/16 }
+        - ipBlock: { cidr: 192.168.0.0/16 } # Calico pod/tunnel range: kube-proxy SNATs node-to-node hops to it
+      ports:
+        - { protocol: TCP, port: 8080 }

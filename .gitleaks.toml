@@ -1,0 +1,7 @@
+# Provider docs under .terraform/ contain example "export ..._SECRET_KEY=..." lines. The folder is
+# gitignored and never submitted, so exclude it from the working-tree scan.
+[extend]
+useDefault = true
+[allowlist]
+description = "build and provider caches (not submitted)"
+paths = ['''\.terraform/''', '''app/build/''', '''app/\.gradle/''']

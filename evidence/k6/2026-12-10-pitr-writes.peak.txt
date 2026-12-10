@@ -1,0 +1,2 @@
+peak CPU busy db: 8%
+peak CPU busy loadgen: 15%

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('찾을 수 없음')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: header}"></div>
+<main class="wrap">
+    <h1 th:text="${message}">찾을 수 없습니다.</h1>
+    <a class="button" href="/">처음으로</a>
+</main>
+</body>
+</html>

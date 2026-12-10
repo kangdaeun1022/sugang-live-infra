@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('연습 결과')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: header}"></div>
+<main class="wrap" id="resultRoot"
+      th:data-nickname="${attempt.nickname()}"
+      th:data-success="${attempt.successCount()}"
+      th:data-total="${total}"
+      th:data-first="${attempt.firstOffsetMs()}"
+      th:data-last="${attempt.lastOffsetMs()}"
+      th:data-rank="${rank}"
+      th:data-url="'/sets/' + ${attempt.shareCode()}">
+    <h1>연습 결과</h1>
+    <ul class="stats">
+        <li>성공 <strong th:text="${attempt.successCount()} + '/' + ${total} + '과목'"></strong></li>
+        <li>첫 신청 <strong class="offset" th:data-ms="${attempt.firstOffsetMs()}">-</strong></li>
+        <li>마지막 신청 <strong class="offset" th:data-ms="${attempt.lastOffsetMs()}">-</strong></li>
+        <li>정각 전 클릭 <strong th:text="${attempt.earlyClicks()} + '회'"></strong></li>
+        <li>세트 순위 <strong th:text="${rank == null} ? '-' : ${rank} + '등'"></strong></li>
+    </ul>
+    <p class="muted">시각은 오픈 시각 대비 서버가 신청을 받은 시각입니다. 내 컴퓨터 시계와 상관없습니다.</p>
+    <canvas id="card" width="600" height="750"></canvas>
+    <div class="row">
+        <a id="download" class="button" download="sugang-record.png">카드 저장</a>
+        <a class="button" th:href="@{/sets/{c}(c=${attempt.shareCode()})}">세트로 돌아가기</a>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script src="/card.js"></script>
+<script>
+  (function () {
+    var d = document.getElementById('resultRoot').dataset;
+    var ms = function (v) { return v === undefined || v === '' ? null : Number(v); };
+    document.querySelectorAll('.offset').forEach(function (el) { el.textContent = formatOffset(ms(el.dataset.ms)); });
+    drawResultCard(document.getElementById('card'), document.getElementById('download'), {
+      title: '수강신청 연습 기록',
+      nickname: d.nickname,
+      lines: [
+        ['성공', d.success + '/' + d.total + '과목'],
+        ['첫 신청', formatOffset(ms(d.first))],
+        ['마지막 신청', formatOffset(ms(d.last))],
+        ['세트 순위', d.rank ? d.rank + '등' : '-']
+      ],
+      url: location.host + d.url
+    });
+  })();
+</script>
+</body>
+</html>

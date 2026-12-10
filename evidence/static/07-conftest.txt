@@ -1,0 +1,14 @@
+== terraform variables (expect pass)
+
+[32m1 test, 1 passed, 0 warnings, 0 failures, 0 exceptions[0m
+== k8s manifest (expect pass)
+
+[32m21 tests, 21 passed, 0 warnings, 0 failures, 0 exceptions[0m
+== k8s without limits (expect FAIL)
+[31mFAIL[0m - /t/bad.yaml - main - container "app" has no memory limit
+
+[31m21 tests, 19 passed, 0 warnings, 2 failures, 0 exceptions[0m
+== terraform without sensitive (expect FAIL)
+[31mFAIL[0m - /t/bad.tf - main - variable "secret_key" looks like a secret and must set sensitive = true
+
+[31m3 tests, 0 passed, 0 warnings, 3 failures, 0 exceptions[0m

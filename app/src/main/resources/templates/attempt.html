@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('연습')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: header}"></div>
+<main class="wrap" id="practice"
+      th:data-attempt-id="${attempt.id()}"
+      th:data-opens-at="${attempt.opensAtMs()}"
+      th:data-closes-at="${attempt.closesAtMs()}"
+      th:data-server-now="${attempt.serverNowMs()}"
+      th:data-total="${courses.size()}"
+      th:data-applied="${appliedIds.size()}"
+>
+    <div class="clock">
+        <div id="countdown" class="countdown">준비 중</div>
+        <div id="sync" class="muted">서버 시각 맞추는 중</div>
+    </div>
+    <p class="muted">정각 전에 누르면 "수강신청 기간이 아닙니다"가 뜨고 기록에 남습니다. 과목 행을 더블클릭하거나 신청 버튼을 누르세요.</p>
+    <p id="message" class="message" aria-live="polite"></p>
+
+    <div class="table-scroll">
+        <table class="courses apply">
+            <thead><tr><th>신청</th><th>과목 코드</th><th>분반</th><th>과목명</th><th>학점</th><th>시간</th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${courses}" th:data-course-id="${c.id()}" th:classappend="${appliedIds.contains(c.id())} ? 'done'">
+                <td><button type="button" class="apply-btn">신청</button></td>
+                <td th:text="${c.code()}"></td><td th:text="${c.division()}"></td><td th:text="${c.name()}"></td>
+                <td th:text="${c.credit()}"></td><td th:text="${c.schedule()}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="row"><button type="button" id="finish">연습 끝내기</button></div>
+
+</main>
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script src="/clock.js"></script>
+<script src="/practice.js"></script>
+</body>
+</html>

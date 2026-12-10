@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (gitignored). Secrets go in env vars, not here:
+#   TF_VAR_api_key  TF_VAR_secret_key  TF_VAR_db_password
+name_prefix       = "<student-id>"
+shared_network_id = "<uuid-of-shared-network>"
+worker_count      = 3
+# worker_ips = ["10.0.x.x", "10.0.y.y", "10.0.z.z"]   # set after first apply, then re-apply

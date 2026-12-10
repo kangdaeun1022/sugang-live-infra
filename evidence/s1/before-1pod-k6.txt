@@ -1,0 +1,25 @@
+    checks_failed......: 16.34% 4412 out of 26986
+
+    ✗ ok
+      ↳  83% — ✓ 22574 / ✗ 4412
+
+    HTTP
+    http_req_duration..............: avg=20.35ms min=910.92µs med=5.83ms max=2.4s p(90)=8.66ms p(95)=10.4ms 
+      { expected_response:true }...: avg=23.97ms min=2.23ms   med=6.23ms max=2.4s p(90)=9.06ms p(95)=11.35ms
+    http_req_failed................: 16.34% 4412 out of 26986
+    http_reqs......................: 26986  149.916669/s
+
+    EXECUTION
+    dropped_iterations.............: 15     0.08333/s
+    iteration_duration.............: avg=20.52ms min=984.54µs med=6ms    max=2.4s p(90)=8.87ms p(95)=10.57ms
+    iterations.....................: 26986  149.916669/s
+    vus............................: 1      min=0             max=165
+    vus_max........................: 215    min=200           max=215
+
+    NETWORK
+    data_received..................: 22 MB  124 kB/s
+    data_sent......................: 2.0 MB 11 kB/s
+
+
+
+time="2026-12-10T07:53:26Z" level=error msg="thresholds on metrics 'http_req_failed' have been crossed"

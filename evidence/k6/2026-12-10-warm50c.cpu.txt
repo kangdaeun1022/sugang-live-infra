@@ -1,0 +1,231 @@
+06:45:11
+k8s-32220018-control-1a25e1cc706   165m   8%    1113Mi   29%   
+k8s-32220018-node-1a25e1d38eb      376m   18%   845Mi    22%   
+k8s-32220018-node-1a25e1da9d4      58m    2%    979Mi    25%   
+k8s-32220018-node-1a25e1e0fcf      53m    2%    904Mi    23%   
+sugang-698ff5974d-cvthz   6m     173Mi   
+sugang-698ff5974d-g9mng   36m    169Mi   
+sugang-698ff5974d-spqq6   904m   168Mi   
+sugang-698ff5974d-svrmv   5m     173Mi   
+sugang   Deployment/sugang   cpu: 2%/60%   3     6     4     119m
+
+06:45:17
+k8s-32220018-control-1a25e1cc706   154m   7%    1112Mi   29%   
+k8s-32220018-node-1a25e1d38eb      477m   23%   958Mi    25%   
+k8s-32220018-node-1a25e1da9d4      62m    3%    979Mi    25%   
+k8s-32220018-node-1a25e1e0fcf      60m    3%    905Mi    23%   
+sugang-698ff5974d-cvthz   5m    173Mi   
+sugang-698ff5974d-g9mng   6m    168Mi   
+sugang-698ff5974d-spqq6   52m   180Mi   
+sugang-698ff5974d-svrmv   5m    173Mi   
+sugang   Deployment/sugang   cpu: 2%/60%   3     6     4     119m
+
+06:45:22
+k8s-32220018-control-1a25e1cc706   154m   7%    1112Mi   29%   
+k8s-32220018-node-1a25e1d38eb      477m   23%   958Mi    25%   
+k8s-32220018-node-1a25e1da9d4      62m    3%    979Mi    25%   
+k8s-32220018-node-1a25e1e0fcf      60m    3%    905Mi    23%   
+sugang-698ff5974d-cvthz   5m    173Mi   
+sugang-698ff5974d-g9mng   6m    168Mi   
+sugang-698ff5974d-spqq6   52m   180Mi   
+sugang-698ff5974d-svrmv   5m    173Mi   
+sugang   Deployment/sugang   cpu: 2%/60%   3     6     4     119m
+
+06:45:27
+k8s-32220018-control-1a25e1cc706   154m   7%    1112Mi   29%   
+k8s-32220018-node-1a25e1d38eb      477m   23%   958Mi    25%   
+k8s-32220018-node-1a25e1da9d4      62m    3%    979Mi    25%   
+k8s-32220018-node-1a25e1e0fcf      60m    3%    905Mi    23%   
+sugang-698ff5974d-cvthz   5m    173Mi   
+sugang-698ff5974d-g9mng   6m    168Mi   
+sugang-698ff5974d-spqq6   52m   180Mi   
+sugang-698ff5974d-svrmv   5m    173Mi   
+sugang   Deployment/sugang   cpu: 2%/60%   3     6     4     119m
+
+06:45:32
+k8s-32220018-control-1a25e1cc706   213m   10%   1096Mi   28%   
+k8s-32220018-node-1a25e1d38eb      370m   18%   994Mi    26%   
+k8s-32220018-node-1a25e1da9d4      245m   12%   1015Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      76m    3%    695Mi    18%   
+sugang-698ff5974d-cvthz   163m   191Mi   
+sugang-698ff5974d-g9mng   97m    179Mi   
+sugang-698ff5974d-spqq6   169m   189Mi   
+sugang-698ff5974d-svrmv   55m    185Mi   
+sugang   Deployment/sugang   cpu: 2%/60%   3     6     4     120m
+
+06:45:40
+k8s-32220018-control-1a25e1cc706   213m   10%   1096Mi   28%   
+k8s-32220018-node-1a25e1d38eb      370m   18%   994Mi    26%   
+k8s-32220018-node-1a25e1da9d4      245m   12%   1015Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      76m    3%    695Mi    18%   
+sugang-698ff5974d-cvthz   163m   191Mi   
+sugang-698ff5974d-g9mng   97m    179Mi   
+sugang-698ff5974d-spqq6   169m   189Mi   
+sugang-698ff5974d-svrmv   55m    185Mi   
+sugang   Deployment/sugang   cpu: 2%/60%   3     6     4     120m
+
+06:45:45
+k8s-32220018-control-1a25e1cc706   190m   9%    1097Mi   28%   
+k8s-32220018-node-1a25e1d38eb      191m   9%    996Mi    26%   
+k8s-32220018-node-1a25e1da9d4      71m    3%    1015Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      49m    2%    696Mi    18%   
+sugang-698ff5974d-cvthz   6m    191Mi   
+sugang-698ff5974d-g9mng   60m   180Mi   
+sugang-698ff5974d-spqq6   62m   192Mi   
+sugang-698ff5974d-svrmv   15m   185Mi   
+sugang   Deployment/sugang   cpu: 14%/60%   3     6     4     120m
+
+06:45:50
+k8s-32220018-control-1a25e1cc706   190m   9%    1097Mi   28%   
+k8s-32220018-node-1a25e1d38eb      191m   9%    996Mi    26%   
+k8s-32220018-node-1a25e1da9d4      71m    3%    1015Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      49m    2%    696Mi    18%   
+sugang-698ff5974d-cvthz   6m    191Mi   
+sugang-698ff5974d-g9mng   60m   180Mi   
+sugang-698ff5974d-spqq6   62m   192Mi   
+sugang-698ff5974d-svrmv   15m   185Mi   
+sugang   Deployment/sugang   cpu: 14%/60%   3     6     4     120m
+
+06:45:56
+k8s-32220018-control-1a25e1cc706   190m   9%    1097Mi   28%   
+k8s-32220018-node-1a25e1d38eb      191m   9%    996Mi    26%   
+k8s-32220018-node-1a25e1da9d4      71m    3%    1015Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      49m    2%    696Mi    18%   
+sugang-698ff5974d-cvthz   6m    191Mi   
+sugang-698ff5974d-g9mng   60m   180Mi   
+sugang-698ff5974d-spqq6   62m   192Mi   
+sugang-698ff5974d-svrmv   15m   185Mi   
+sugang   Deployment/sugang   cpu: 14%/60%   3     6     4     120m
+
+06:46:01
+k8s-32220018-control-1a25e1cc706   228m   11%   1095Mi   28%   
+k8s-32220018-node-1a25e1d38eb      177m   8%    1000Mi   26%   
+k8s-32220018-node-1a25e1da9d4      76m    3%    1016Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      45m    2%    696Mi    18%   
+sugang-698ff5974d-cvthz   9m    192Mi   
+sugang-698ff5974d-g9mng   53m   182Mi   
+sugang-698ff5974d-spqq6   71m   194Mi   
+sugang-698ff5974d-svrmv   21m   185Mi   
+sugang   Deployment/sugang   cpu: 14%/60%   3     6     4     120m
+
+06:46:07
+k8s-32220018-control-1a25e1cc706   228m   11%   1095Mi   28%   
+k8s-32220018-node-1a25e1d38eb      177m   8%    1000Mi   26%   
+k8s-32220018-node-1a25e1da9d4      76m    3%    1016Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      45m    2%    696Mi    18%   
+sugang-698ff5974d-cvthz   9m    192Mi   
+sugang-698ff5974d-g9mng   53m   182Mi   
+sugang-698ff5974d-spqq6   71m   194Mi   
+sugang-698ff5974d-svrmv   21m   185Mi   
+sugang   Deployment/sugang   cpu: 14%/60%   3     6     4     120m
+
+06:46:12
+k8s-32220018-control-1a25e1cc706   228m   11%   1095Mi   28%   
+k8s-32220018-node-1a25e1d38eb      177m   8%    1000Mi   26%   
+k8s-32220018-node-1a25e1da9d4      76m    3%    1016Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      45m    2%    696Mi    18%   
+sugang-698ff5974d-cvthz   9m    192Mi   
+sugang-698ff5974d-g9mng   53m   182Mi   
+sugang-698ff5974d-spqq6   71m   194Mi   
+sugang-698ff5974d-svrmv   21m   185Mi   
+sugang   Deployment/sugang   cpu: 14%/60%   3     6     4     120m
+
+06:46:18
+k8s-32220018-control-1a25e1cc706   227m   11%   1095Mi   28%   
+k8s-32220018-node-1a25e1d38eb      177m   8%    1005Mi   26%   
+k8s-32220018-node-1a25e1da9d4      72m    3%    1016Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      62m    3%    696Mi    18%   
+sugang-698ff5974d-cvthz   8m    192Mi   
+sugang-698ff5974d-g9mng   59m   184Mi   
+sugang-698ff5974d-spqq6   83m   197Mi   
+sugang-698ff5974d-svrmv   16m   186Mi   
+sugang   Deployment/sugang   cpu: 16%/60%   3     6     4     120m
+
+06:46:23
+k8s-32220018-control-1a25e1cc706   227m   11%   1095Mi   28%   
+k8s-32220018-node-1a25e1d38eb      177m   8%    1005Mi   26%   
+k8s-32220018-node-1a25e1da9d4      72m    3%    1016Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      62m    3%    696Mi    18%   
+sugang-698ff5974d-cvthz   8m    192Mi   
+sugang-698ff5974d-g9mng   59m   184Mi   
+sugang-698ff5974d-spqq6   83m   197Mi   
+sugang-698ff5974d-svrmv   16m   186Mi   
+sugang   Deployment/sugang   cpu: 16%/60%   3     6     4     120m
+
+06:46:29
+k8s-32220018-control-1a25e1cc706   203m   10%   1096Mi   28%   
+k8s-32220018-node-1a25e1d38eb      136m   6%    1006Mi   26%   
+k8s-32220018-node-1a25e1da9d4      61m    3%    1019Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      39m    1%    696Mi    18%   
+sugang-698ff5974d-cvthz   5m    192Mi   
+sugang-698ff5974d-g9mng   36m   185Mi   
+sugang-698ff5974d-spqq6   69m   199Mi   
+sugang-698ff5974d-svrmv   10m   186Mi   
+sugang   Deployment/sugang   cpu: 16%/60%   3     6     4     120m
+
+06:46:34
+k8s-32220018-control-1a25e1cc706   203m   10%   1096Mi   28%   
+k8s-32220018-node-1a25e1d38eb      136m   6%    1006Mi   26%   
+k8s-32220018-node-1a25e1da9d4      61m    3%    1019Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      39m    1%    696Mi    18%   
+sugang-698ff5974d-cvthz   5m    192Mi   
+sugang-698ff5974d-g9mng   36m   185Mi   
+sugang-698ff5974d-spqq6   69m   199Mi   
+sugang-698ff5974d-svrmv   10m   186Mi   
+sugang   Deployment/sugang   cpu: 16%/60%   3     6     4     120m
+
+06:46:39
+k8s-32220018-control-1a25e1cc706   203m   10%   1096Mi   28%   
+k8s-32220018-node-1a25e1d38eb      136m   6%    1006Mi   26%   
+k8s-32220018-node-1a25e1da9d4      61m    3%    1019Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      39m    1%    696Mi    18%   
+sugang-698ff5974d-cvthz   5m    192Mi   
+sugang-698ff5974d-g9mng   36m   185Mi   
+sugang-698ff5974d-spqq6   69m   199Mi   
+sugang-698ff5974d-svrmv   10m   186Mi   
+sugang   Deployment/sugang   cpu: 16%/60%   3     6     4     121m
+
+06:46:45
+k8s-32220018-control-1a25e1cc706   197m   9%    1097Mi   28%   
+k8s-32220018-node-1a25e1d38eb      128m   6%    1016Mi   26%   
+k8s-32220018-node-1a25e1da9d4      72m    3%    1022Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      46m    2%    695Mi    18%   
+sugang-698ff5974d-cvthz   5m    194Mi   
+sugang-698ff5974d-g9mng   42m   192Mi   
+sugang-698ff5974d-spqq6   27m   200Mi   
+sugang-698ff5974d-svrmv   11m   189Mi   
+sugang   Deployment/sugang   cpu: 12%/60%   3     6     4     121m
+
+06:46:50
+k8s-32220018-control-1a25e1cc706   197m   9%    1097Mi   28%   
+k8s-32220018-node-1a25e1d38eb      128m   6%    1016Mi   26%   
+k8s-32220018-node-1a25e1da9d4      72m    3%    1022Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      46m    2%    695Mi    18%   
+sugang-698ff5974d-cvthz   5m    194Mi   
+sugang-698ff5974d-g9mng   42m   192Mi   
+sugang-698ff5974d-spqq6   27m   200Mi   
+sugang-698ff5974d-svrmv   11m   189Mi   
+sugang   Deployment/sugang   cpu: 12%/60%   3     6     4     121m
+
+06:46:56
+k8s-32220018-control-1a25e1cc706   197m   9%    1097Mi   28%   
+k8s-32220018-node-1a25e1d38eb      128m   6%    1016Mi   26%   
+k8s-32220018-node-1a25e1da9d4      72m    3%    1022Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      46m    2%    695Mi    18%   
+sugang-698ff5974d-cvthz   5m    194Mi   
+sugang-698ff5974d-g9mng   42m   192Mi   
+sugang-698ff5974d-spqq6   27m   200Mi   
+sugang-698ff5974d-svrmv   11m   189Mi   
+sugang   Deployment/sugang   cpu: 12%/60%   3     6     4     121m
+
+06:47:01
+k8s-32220018-control-1a25e1cc706   209m   10%   1099Mi   28%   
+k8s-32220018-node-1a25e1d38eb      104m   5%    1024Mi   26%   
+k8s-32220018-node-1a25e1da9d4      86m    4%    1023Mi   26%   
+k8s-32220018-node-1a25e1e0fcf      45m    2%    696Mi    18%   
+sugang-698ff5974d-cvthz   20m   195Mi   
+sugang-698ff5974d-g9mng   26m   193Mi   
+sugang-698ff5974d-spqq6   50m   207Mi   
+sugang-698ff5974d-svrmv   8m    189Mi   
+sugang   Deployment/sugang   cpu: 10%/60%   3     6     4     121m
+

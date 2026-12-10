@@ -1,0 +1,56 @@
+#cloud-config
+ssh_pwauth: false
+ssh_authorized_keys:
+  - ${ssh_public_key}
+package_update: true
+packages:
+  - nginx
+write_files:
+  - path: /etc/nginx/conf.d/sgl.conf
+    content: |
+      log_format sgl '$remote_addr [$time_iso8601] "$request" $status $request_time '
+                     'up=$upstream_addr ut=$upstream_response_time cache=$upstream_cache_status';
+      access_log /var/log/nginx/sgl.access.log sgl;
+
+      upstream k8s_nodes {
+        # max_fails=2 + 1 s connect timeout marked all nodes dead during a 500-VU connect burst
+        # (no live upstreams -> 502 cascade, evidence/05). 5 fails and 3 s tolerate a burst.
+        least_conn;
+%{ for ip in upstreams ~}
+        server ${ip}:${nodeport} max_fails=5 fail_timeout=5s;
+%{ endfor ~}
+        keepalive 64;
+      }
+
+      server {
+        listen 80 default_server;
+        location / {
+          proxy_pass http://k8s_nodes;
+          proxy_http_version 1.1;
+          proxy_set_header Connection "";
+          proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-For $remote_addr;
+          proxy_next_upstream error timeout http_502 http_503;
+          proxy_connect_timeout 3s;
+        }
+        # Internal metrics and health details must not be reachable from the front door.
+        location /actuator/ {
+          return 404;
+        }
+        location = /nginx_status {
+          stub_status;
+          allow 10.0.0.0/16;
+          deny all;
+        }
+      }
+runcmd:
+  - rm -f /etc/nginx/sites-enabled/default
+  # Default worker_connections 768 and 1024 open files cap the LB near 380 concurrent clients
+  # (each proxied request holds a client and an upstream connection). Measured: 500 VU burst
+  # got EOF resets (evidence/04). Raise both limits.
+  - sed -i 's/worker_connections 768;/worker_connections 8192;/' /etc/nginx/nginx.conf
+  - sed -i '1i worker_rlimit_nofile 65535;' /etc/nginx/nginx.conf
+  - mkdir -p /etc/systemd/system/nginx.service.d
+  - printf '[Service]\nLimitNOFILE=65535\n' > /etc/systemd/system/nginx.service.d/limits.conf
+  - systemctl daemon-reload
+  - systemctl restart nginx

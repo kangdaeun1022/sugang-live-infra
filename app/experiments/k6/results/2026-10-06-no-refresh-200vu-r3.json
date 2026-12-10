@@ -1,0 +1,174 @@
+{
+    "metrics": {
+        "http_req_blocked": {
+            "p(99)": 5.05652,
+            "max": 58.21,
+            "med": 0.002,
+            "p(95)": 0.012
+        },
+        "http_req_duration{name:play}": {
+            "med": 65.604,
+            "p(95)": 106.18115,
+            "p(99)": 116.44989999999999,
+            "max": 122.893,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        },
+        "http_reqs": {
+            "count": 6209,
+            "rate": 52.022268714849886
+        },
+        "http_req_waiting": {
+            "p(95)": 175.37039999999996,
+            "p(99)": 334.28067999999985,
+            "max": 656.594,
+            "med": 17.401
+        },
+        "http_req_tls_handshaking": {
+            "med": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0
+        },
+        "apply_result{result:SUCCESS}": {
+            "count": 63,
+            "rate": 0.5278471459229414,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "http_req_duration": {
+            "med": 17.456,
+            "p(95)": 175.43459999999993,
+            "p(99)": 334.3192399999998,
+            "max": 656.643
+        },
+        "http_req_duration{expected_response:true}": {
+            "med": 17.456,
+            "p(95)": 175.43459999999993,
+            "p(99)": 334.3192399999998,
+            "max": 656.643
+        },
+        "checks": {
+            "passes": 600,
+            "fails": 0,
+            "value": 1
+        },
+        "apply_result": {
+            "count": 600,
+            "rate": 5.027115675456584
+        },
+        "http_req_sending": {
+            "med": 0.007,
+            "p(95)": 0.03,
+            "p(99)": 0.127,
+            "max": 1.644
+        },
+        "data_sent": {
+            "count": 1149418,
+            "rate": 9630.428742419926
+        },
+        "vus_max": {
+            "value": 200,
+            "min": 200,
+            "max": 200
+        },
+        "http_req_duration{name:status}": {
+            "med": 13.0675,
+            "p(95)": 62.205699999999986,
+            "p(99)": 81.71123,
+            "max": 151.682,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        },
+        "http_req_receiving": {
+            "p(99)": 0.186,
+            "max": 2.481,
+            "med": 0.02,
+            "p(95)": 0.08
+        },
+        "vus": {
+            "value": 195,
+            "min": 195,
+            "max": 200
+        },
+        "http_req_duration{name:apply}": {
+            "med": 171.9135,
+            "p(95)": 382.30989999999997,
+            "p(99)": 522.33645,
+            "max": 656.643,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        },
+        "http_req_duration{name:play_refresh}": {
+            "med": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        },
+        "data_received": {
+            "count": 5161030,
+            "rate": 43241.824690836154
+        },
+        "apply_result{result:FULL}": {
+            "count": 537,
+            "rate": 4.4992685295336425,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "iterations": {
+            "count": 200,
+            "rate": 1.6757052251521947
+        },
+        "http_req_connecting": {
+            "max": 57.903,
+            "med": 0,
+            "p(95)": 0,
+            "p(99)": 5.031919999999999
+        },
+        "http_req_failed": {
+            "fails": 6209,
+            "passes": 0,
+            "value": 0
+        },
+        "iteration_duration": {
+            "max": 119270.094541,
+            "med": 119174.2845005,
+            "p(95)": 119262.03365625,
+            "p(99)": 119269.19930342
+        }
+    },
+    "setup_data": {
+        "code": "TEQ9D5M5",
+        "courseIds": [
+            "278",
+            "279",
+            "280",
+            "281",
+            "282"
+        ],
+        "opensAt": 1791276420000
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "apply 200": {
+                    "passes": 600,
+                    "fails": 0,
+                    "name": "apply 200",
+                    "path": "::apply 200",
+                    "id": "df3dfdc4d1bed8695ffef59961301237"
+                }
+            }
+    }
+}

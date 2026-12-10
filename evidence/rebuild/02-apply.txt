@@ -1,0 +1,1 @@
+terraform apply (full, from empty): 5 resources added, total 4m53.5s (loadgen 37 s, db 46 s, CKS cluster 4m31s, lb 21 s after cluster). VM IPs identical to before: db 10.0.10.27, lb 10.0.11.209, loadgen 10.0.10.74. 2026-12-10

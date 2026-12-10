@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('모드 선택')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: header}"></div>
+<main class="wrap">
+    <h1>수강신청, 어떻게 연습할까요?</h1>
+    <div class="modes">
+        <a class="mode card" th:href="${practiceUrl}">
+            <span class="mode-tag">연습 모드</span>
+            <strong>실제 수강신청 흐름 그대로</strong>
+            <span class="muted">로그인 시간창부터 더블클릭 신청, 교과목번호 입력까지 혼자 손에 익힙니다. 지금까지 누적 4,000명이 쓴 연습 화면입니다.</span>
+        </a>
+        <a class="mode card" href="/battle">
+            <span class="mode-tag battle">대결 모드</span>
+            <strong>내 시간표로 겨루기</strong>
+            <span class="muted">실제로 넣을 과목으로 기록을 겨루거나, 친구들과 정해진 시각에 실제 정원을 두고 경쟁합니다.</span>
+        </a>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

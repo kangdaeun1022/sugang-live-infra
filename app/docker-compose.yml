@@ -1,0 +1,11 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: sugang_live
+      MYSQL_USER: ${DB_USERNAME:-sugang}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-change-me}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-change-me}
+      TZ: Asia/Seoul
+    ports:
+      - "3307:3306"

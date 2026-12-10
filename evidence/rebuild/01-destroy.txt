@@ -1,0 +1,1 @@
+terraform destroy: 5 resources destroyed, total 1m23.8s (instances 15-21 s, CKS cluster 1m07s). 2026-12-10

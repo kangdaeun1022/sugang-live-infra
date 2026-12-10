@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('우리끼리 라운드 만들기')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: header}"></div>
+<main class="wrap">
+    <h1>우리끼리 라운드 만들기</h1>
+    <p class="muted"><strong th:text="${set.title()}">세트</strong> 과목으로 정해진 시각에 다 같이 신청합니다. 정원은 실제로 차고, 먼저 신청한 사람이 가져갑니다.</p>
+    <p class="error" th:if="${error}" th:text="${error}"></p>
+    <form method="post" action="/rounds" class="card">
+        <input type="hidden" name="set" th:value="${set.shareCode()}">
+        <label class="field">라운드 이름 <input name="title" maxlength="50" required th:value="${param.title} ?: ${set.title()} + ' 라운드'"></label>
+        <label class="field">오픈 시각 (한국 시간) <input type="datetime-local" name="opensAt" required th:value="${param.opensAt} ?: ${defaultOpensAt}"></label>
+        <label class="field">진행 시간(분) <input type="number" name="minutes" min="1" max="10" th:value="${param.minutes} ?: 3"></label>
+        <label class="field">정원 비율(%) <input type="number" name="ratio" min="10" max="100" th:value="${param.ratio} ?: 30"></label>
+        <p class="muted">정원 = 정각 5초 전 참가자 수 × 비율(최소 1명). 10명이 모이고 30%면 과목마다 3자리입니다.</p>
+        <button type="submit">라운드 만들기</button>
+    </form>
+</main>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

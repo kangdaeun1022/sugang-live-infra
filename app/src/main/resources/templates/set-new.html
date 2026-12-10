@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('연습 세트 만들기')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: header}"></div>
+<main class="wrap">
+    <h1>내 시간표로 연습 세트 만들기</h1>
+    <p class="muted">수강신청 때 실제로 넣을 과목을 적어 주세요. 과목 코드가 빈 행은 무시합니다. 만든 세트는 공유 코드로 동기에게 보낼 수 있습니다.</p>
+    <p class="error" th:if="${error}" th:text="${error}"></p>
+    <form method="post" action="/sets">
+        <label class="field">세트 이름 <input name="title" maxlength="50" placeholder="예: 컴공 2학년 1학기" required th:value="${param.title}"></label>
+        <div class="field">화면
+            <label><input type="radio" name="skin" value="DKU" th:checked="${param.skin == null or param.skin[0] == 'DKU'}"> 단국대 수강신청 화면</label>
+            <label><input type="radio" name="skin" value="BASIC" th:checked="${param.skin != null and param.skin[0] == 'BASIC'}"> 기본 화면</label>
+        </div>
+        <div class="table-scroll">
+            <table class="courses">
+                <thead><tr><th>#</th><th>과목 코드</th><th>분반</th><th>과목명</th><th>학점</th><th>교강사</th><th>시간</th></tr></thead>
+                <tbody>
+                <tr th:each="i : ${#numbers.sequence(0, rows - 1)}">
+                    <td th:text="${i + 1}">1</td>
+                    <td><input name="code" maxlength="20" th:value="${param.code != null and param.code.length > i} ? ${param.code[i]} : ''"></td>
+                    <td><input name="division" maxlength="2" inputmode="numeric" placeholder="1" th:value="${param.division != null and param.division.length > i} ? ${param.division[i]} : ''"></td>
+                    <td><input name="name" maxlength="100" th:value="${param.name != null and param.name.length > i} ? ${param.name[i]} : ''"></td>
+                    <td><input name="credit" maxlength="1" inputmode="numeric" placeholder="3" th:value="${param.credit != null and param.credit.length > i} ? ${param.credit[i]} : ''"></td>
+                    <td><input name="professor" maxlength="50" th:value="${param.professor != null and param.professor.length > i} ? ${param.professor[i]} : ''"></td>
+                    <td><input name="schedule" maxlength="120" placeholder="월1,2/수1,2" th:value="${param.schedule != null and param.schedule.length > i} ? ${param.schedule[i]} : ''"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <button type="submit">세트 저장</button>
+    </form>
+</main>
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

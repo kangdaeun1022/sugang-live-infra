@@ -1,0 +1,21 @@
+== 1. full backup
+backup seconds: .098576328
+size bytes: 72678
+-- CHANGE MASTER TO MASTER_LOG_FILE='binlog.000011', MASTER_LOG_POS=417653;
+rows at backup:
+application	933
+participant	3244
+== 2. writes after the backup (50 VU round)
+    http_req_failed................: 0.00%  0 out of 1509
+saved evidence/k6/2026-12-10-pitr-writes.json and .cpu.txt, .db-vmstat.txt, .loadgen-vmstat.txt
+== 3. T_bad (simulated accident time, server tz +09:00): 2026-12-10 16:28:03
+rows at T_bad (truth):
+application	951
+participant	3295
+== 4. restore to T_bad into sugang_pitr
+binlog start: binlog.000011 417653
+dump restored seconds: 1.064066659
+RTO total seconds (dump + binlog replay): 1.507944569
+rows restored:
+application	951
+participant	3295

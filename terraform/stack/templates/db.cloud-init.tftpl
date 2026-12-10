@@ -1,0 +1,29 @@
+#cloud-config
+ssh_pwauth: false
+ssh_authorized_keys:
+  - ${ssh_public_key}
+package_update: true
+packages:
+  - mysql-server
+write_files:
+  # zz- prefix: files load alphabetically and mysqld.cnf sets bind-address=127.0.0.1, so ours must load last
+  - path: /etc/mysql/mysql.conf.d/zz-sgl.cnf
+    content: |
+      [mysqld]
+      bind-address = 0.0.0.0
+      max_connections = 400
+      default-time-zone = '+09:00'
+      # binary log with a 7-day window: lets us restore to a point in time (RPO)
+      log_bin = /var/lib/mysql/binlog
+      binlog_expire_logs_seconds = 604800
+runcmd:
+  - systemctl restart mysql
+  - mysql -e "CREATE DATABASE IF NOT EXISTS sugang_live CHARACTER SET utf8mb4"
+  - mysql -e "CREATE USER IF NOT EXISTS 'sugang'@'10.0.%' IDENTIFIED BY '${db_password}'"
+  - mysql -e "GRANT ALL ON sugang_live.* TO 'sugang'@'10.0.%'"
+  - mkdir -p /var/backups/sgl
+  # The Shared Network (10.0.0.0/16) is common to all students and cannot be isolated.
+  # Mitigation: SSH key only, 3306 limited to 10.0.0.0/16, strong password. See report (security).
+  - ufw allow 22/tcp
+  - ufw allow from 10.0.0.0/16 to any port 3306 proto tcp
+  - ufw --force enable

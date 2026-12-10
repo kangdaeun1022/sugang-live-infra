@@ -1,0 +1,9 @@
+t=45s inject (pod) at 16:42:28
+pod "sugang-688ffb8848-64wbl" deleted
+k8s-32220018-control-1a25e1cc706   Ready   control-plane   3h44m   v1.32.5
+k8s-32220018-node-1a25e1d38eb      Ready   <none>          3h44m   v1.32.5
+k8s-32220018-node-1a25e1da9d4      Ready   <none>          3h44m   v1.32.5
+k8s-32220018-node-1a25e1e0fcf      Ready   <none>          3h44m   v1.32.5
+sugang-688ffb8848-6l9sm   1/1   Running   0     15m
+sugang-688ffb8848-b8w6g   1/1   Running   0     10m
+sugang-688ffb8848-khwws   1/1   Running   0     15m

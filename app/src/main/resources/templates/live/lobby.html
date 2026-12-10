@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${round.title()})}"></head>
+<body>
+<div th:replace="~{fragments/layout :: header}"></div>
+<main class="wrap" id="lobby"
+      th:data-code="${round.inviteCode()}"
+      th:data-opens-at="${round.opensAtMs()}"
+      th:data-closes-at="${round.closesAtMs()}"
+      th:data-server-now="${round.serverNowMs()}"
+      th:data-joined="${joined}">
+    <h1 th:text="${round.title()}">라운드</h1>
+    <p class="muted">오픈 <strong id="opensAtText">-</strong> · 참가자 <strong id="participants" th:text="${participants}">0</strong>명 · 초대 코드 <strong class="code" th:text="${round.inviteCode()}"></strong></p>
+    <div class="clock">
+        <div id="countdown" class="countdown">-</div>
+        <div id="sync" class="muted">서버 시각 맞추는 중</div>
+    </div>
+
+    <section class="card" th:if="${participant == null}">
+        <h2>닉네임을 정하고 참가하세요</h2>
+        <form method="post" action="/nickname" class="row">
+            <input type="hidden" name="next" th:value="'/rounds/' + ${round.inviteCode()}">
+            <input name="nickname" maxlength="20" placeholder="닉네임 (1~20자)" required>
+            <button type="submit">다음</button>
+        </form>
+    </section>
+
+    <section class="card" th:if="${participant != null and !joined}">
+        <h2><span th:text="${participant.nickname()}"></span> 님, 참가할까요?</h2>
+        <form method="post" th:action="@{/rounds/{c}/join(c=${round.inviteCode()})}">
+            <input type="hidden" name="ref" th:value="${param.ref}">
+            <button type="submit">참가하기</button>
+        </form>
+    </section>
+
+    <section class="card" th:if="${joined}">
+        <h2>참가 완료</h2>
+        <p class="muted">정각 10초 전에 수강신청 화면으로 자동 이동합니다. 미리 들어가서 기다려도 됩니다.</p>
+        <a class="button primary-link" th:href="@{/rounds/{c}/play(c=${round.inviteCode()})}">수강신청 화면 열기</a>
+    </section>
+
+    <section class="card">
+        <h2>친구 초대</h2>
+        <div class="row">
+            <input id="inviteUrl" readonly>
+            <button type="button" id="copyInvite">링크 복사</button>
+        </div>
+    </section>
+
+    <h2>과목</h2>
+    <div class="table-scroll">
+        <table class="courses">
+            <thead><tr><th>과목 코드</th><th>분반</th><th>과목명</th><th>학점</th><th>교강사</th><th>시간</th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${courses}">
+                <td th:text="${c.code()}"></td><td th:text="${c.division()}"></td><td th:text="${c.name()}"></td>
+                <td th:text="${c.credit()}"></td><td th:text="${c.professor()}"></td><td th:text="${c.schedule()}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script src="/clock.js"></script>
+<script src="/lobby.js"></script>
+</body>
+</html>

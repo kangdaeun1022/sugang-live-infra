@@ -1,0 +1,17 @@
+2026-12-10에 destroy부터 서비스 응답까지 전 구간을 실제로 재생성했다(증거: `evidence/rebuild/`, `evidence/k6/2026-12-10-rebuild-*`).
+
+| 단계 | 소요 | 결과 |
+|---|---|---|
+| `terraform destroy` | 1 m 24 s | 5개 리소스(클러스터, DB, LB, loadgen, 키 쌍) 삭제 |
+| `terraform apply` (빈 상태에서) | 4 m 53 s | 5개 생성: loadgen 37 s, DB 46 s, CKS 4 m 31 s, LB 21 s(클러스터 뒤) |
+| `scripts/bootstrap-kubectl.sh` | 수 초 | 컨트롤 노드 cloud 계정에 kubeconfig와 kubectl 준비 |
+| `scripts/install-addons.sh` | 35 s | metrics-server 기동 |
+| `scripts/create-secret.sh` + `scripts/deploy.sh` | 수 분(롤아웃 3/3 완료) | 앱 파드 3개 Ready |
+| k6 50 VU 스모크 | 오류 0%, p95 311 ms | 1,209 요청 |
+| k6 200 VU | 오류 0%, p95 389 ms | 6,655 요청 (재생성 전 200 VU: 오류 0%, p95 435~684 ms) |
+
+- destroy 시작부터 서비스 200 응답까지 합계는 약 11~12분이다(사람이 명령을 치는 시간 포함).
+- VM 4대의 IP가 재생성 후에도 같았다(DB 10.0.10.27, LB 10.0.11.209, loadgen 10.0.10.74, 컨트롤 10.0.11.30, 워커 .124/.135/.169). 그래서 `worker_ips` 변수를 다시 채울 필요가 없었다. 이 일치는 이번 실측에서만 확인했으며 보장되지 않는다.
+- LB 템플릿만으로 `max_fails=5`, `proxy_connect_timeout 3s`, `worker_connections 8192`가 적용됐다(`/etc/nginx/conf.d/sgl.conf`, `nginx.conf`에서 확인). 이전에 서버에서 직접 고친 설정이 코드와 일치함을 확인했다.
+- 발견한 재현 공백: 새 CKS 컨트롤 노드에는 cloud 계정의 kubeconfig와 kubectl 경로가 없다. 이전엔 수동으로 했던 단계를 `scripts/bootstrap-kubectl.sh`로 코드화했다.
+- LB의 cloud-init 상태는 `error`였다. nginx 패키지 설치 직후 설정 전에 한 번 시작에 실패하지만, 설정 적용 뒤 nginx는 active로 서비스한다(이전 LB 교체 때와 같은 현상).

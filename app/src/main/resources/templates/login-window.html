@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('로그인 시간창 연습')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: header}"></div>
+<main class="wrap" id="loginWindow"
+      th:data-mode="${mode}" th:data-server-now="${serverNowMs}" th:data-cycle="${cycleMs}" th:data-open="${openMs}">
+    <h1>로그인 시간창 연습</h1>
+    <p class="muted">실제 수강신청처럼 15초마다 5초만 로그인됩니다. 서버는 요청이 <strong>도착한 시각</strong>으로 판단합니다.</p>
+    <div class="clock">
+        <div id="windowState" class="countdown">-</div>
+        <div id="windowSync" class="muted">서버 시각 맞추는 중</div>
+    </div>
+    <div class="row" style="justify-content:center"><button type="button" id="loginBtn" class="primary">로그인</button></div>
+    <p id="loginResult" class="message" aria-live="polite" style="text-align:center"></p>
+</main>
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script src="/clock.js"></script>
+<script>
+  (function () {
+    var d = document.getElementById('loginWindow').dataset;
+    var cycle = Number(d.cycle), open = Number(d.open), mode = d.mode;
+    var state = document.getElementById('windowState');
+    var sync = document.getElementById('windowSync');
+    var result = document.getElementById('loginResult');
+    ServerClock.init(Number(d.serverNow));
+
+    // 새 방식: 지금 누르면 서버에 닿는 시각 기준으로 열림/닫힘을 보여준다.
+    function displayedPos() {
+      var t = ServerClock.now() + (mode === 'new' ? ServerClock.oneWayMs : 0);
+      return ((t % cycle) + cycle) % cycle;
+    }
+    // 도착 예측에도 몇 ms 흔들림이 남는다. 새 방식은 경계 양쪽 30ms를 "닫힘"으로 보여줘 경계에서 일찍/늦게 도착하는 걸 막는다.
+    var guard = mode === 'new' ? 30 : 0;
+    function displayedOpen(pos) { return pos >= guard && pos < open - guard; }
+    window.LoginWindow = { displayedPos: displayedPos, displayedOpen: displayedOpen, open: open, cycle: cycle, guard: guard, mode: mode };
+
+    function tick() {
+      var pos = displayedPos();
+      state.textContent = displayedOpen(pos)
+        ? '접속 가능 · ' + ((open - guard - pos) / 1000).toFixed(1) + '초 후 마감'
+        : '다음 오픈까지 ' + ((((guard - pos) % cycle) + cycle) % cycle / 1000).toFixed(1) + '초';
+    }
+    document.getElementById('loginBtn').addEventListener('click', function () {
+      fetch('/api/login-window/try', { method: 'POST' }).then(function (r) { return r.json(); }).then(function (b) {
+        result.textContent = b.accepted ? '로그인 성공' : '수강신청 기간이 아닙니다.';
+        result.className = 'message ' + (b.accepted ? 'ok' : 'bad');
+      });
+    });
+    if (mode === 'new') {
+      ServerClock.sync().then(function (err) { sync.textContent = '도착 시각 기준 표시 · 보정 오차 ±' + err + 'ms'; });
+    } else {
+      sync.textContent = '기존 방식(페이지 값 한 번 사용)';
+    }
+    setInterval(tick, 50);
+    tick();
+  })();
+</script>
+</body>
+</html>

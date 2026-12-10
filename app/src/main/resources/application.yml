@@ -1,0 +1,38 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3307/sugang_live?serverTimezone=Asia/Seoul&characterEncoding=UTF-8}
+    username: ${DB_USERNAME:sugang}
+    password: ${DB_PASSWORD:change-me}
+  thymeleaf:
+    cache: ${THYMELEAF_CACHE:true}
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  tomcat:
+    accesslog:
+      enabled: ${ACCESSLOG_ENABLED:true}
+      directory: logs
+      # 정각 기준 도착 분포를 다시 만들려면 ms 단위 시각이 필요하다. 쿼리스트링은 남기지 않는다.
+      pattern: "%{begin:msec}t %m %U %s %D"
+
+app:
+  # 연습 모드 = 운영 중인 기존 수강신청 연습 서비스
+  practice-url: ${APP_PRACTICE_URL:https://sugang-5de3.onrender.com}
+  live:
+    # 서버 한 대에서 동시에 처리하는 신청 수 상한(0 = 끔). 커넥션 풀보다 작게 둬서 화면 조회 몫을 남긴다.
+    apply-concurrency: ${APP_LIVE_APPLY_CONCURRENCY:0}
+    apply-wait-ms: ${APP_LIVE_APPLY_WAIT_MS:3000}
+  cookie:
+    secret: ${APP_COOKIE_SECRET:}
+    secure: ${APP_COOKIE_SECURE:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    distribution:
+      percentiles:
+        http.server.requests: 0.95,0.99

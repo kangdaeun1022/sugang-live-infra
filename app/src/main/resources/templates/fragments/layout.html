@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | 수강신청 연습'">수강신청 연습</title>
+    <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header th:fragment="header" class="top">
+    <a href="/" class="brand">수강신청 연습</a>
+    <span class="tag">내 시간표로 연습</span>
+</header>
+<footer th:fragment="footer" class="foot">
+    연습용 서비스입니다. 실제 학교 수강신청 시스템과 관련이 없고, 학번이나 비밀번호를 받지 않습니다.
+</footer>
+</body>
+</html>

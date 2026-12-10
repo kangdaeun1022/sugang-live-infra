@@ -1,0 +1,2 @@
+# tflint (ghcr.io/terraform-linters/tflint, default ruleset) (2026-12-10)
+exit code: 0 (0 = no findings)

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title th:text="${title} + ' | 수강신청 연습'">수강신청 연습</title>
+  <link rel="shortcut icon" href="/dku/top_logo.png">
+  <link rel="stylesheet" href="/dku/jquery-ui.min.css">
+  <link rel="stylesheet" href="/dku/style.min.css">
+  <link rel="stylesheet" href="/dku/dialog-theme.css">
+  <link rel="stylesheet" href="/dku-extra.css">
+  <script src="/dku/jquery-1.11.1.min.js"></script>
+  <script src="/dku/jquery-ui.min.js"></script>
+  <script src="/dku/common.js"></script>
+</head>
+<body id="body">
+<div id="planner" hidden
+     th:data-mode="${mode}"
+     th:data-apply-url="${applyUrl}"
+     th:data-cancel-url="${cancelUrl}"
+     th:data-finish-url="${finishUrl}"
+     th:data-result-url="${resultUrl}"
+     th:data-status-url="${statusUrl}"
+     th:data-opens-at="${opensAtMs}"
+     th:data-closes-at="${closesAtMs}"
+     th:data-server-now="${serverNowMs}"
+     th:data-total="${courses.size()}"></div>
+
+<div id="message" style="display: none;">
+  <div id="msgCont"></div>
+</div>
+
+<div class="live-bar">
+  <strong id="countdown">준비 중</strong>
+  <span id="sync">서버 시각 맞추는 중</span>
+  <span class="live-bar-actions">
+    <a href="javascript:location.reload();" class="live-bar-btn">새로고침</a>
+    <button type="button" id="finish" class="live-bar-btn" th:if="${mode == 'record'}">연습 끝내기</button>
+    <a th:href="${resultUrl}" id="resultLink" class="live-bar-btn" th:if="${mode == 'live'}" hidden>결과 보기</a>
+  </span>
+</div>
+
+<div id="wrap">
+  <div id="header">
+    <div class="top_sec" style="height: 92px; position: relative;">
+      <a href="/">
+        <h1 style="background: none; border: none;">
+          <img src="/dku/top_logo.png" alt="수강신청 연습" style="width: 150px; position: absolute; top: 0; left: 20px;">
+        </h1>
+      </a>
+    </div>
+  </div>
+
+  <div id="contents" style="min-height: 938px; width: 100% !important; margin: 0 !important; padding: 0 !important;">
+    <div class="cont" style="width: 100% !important; margin: 0 !important; float: none !important;">
+      <div class="notice-box">
+        [안내] 연습용 사이트입니다. 실제 학교 학사시스템과 관련이 없고, 실제 수강신청이 되지 않습니다.
+      </div>
+
+      <div style="width: 95%; max-width: 1600px; margin: 0 auto; overflow: hidden;">
+        <div class="f_l w_70">
+          <div class="clear_box">
+            <div class="f_l w_79 tbl_row" style="width: 78%">
+              <table class="tbl_striped">
+                <caption class="dku-caption">수강신청 내 정보</caption>
+                <colgroup><col style="width: 100px"><col style="width: 12%"><col style="width: 14%"><col style="width: 10%"><col></colgroup>
+                <tbody>
+                <tr style="height:49.25px;">
+                  <th scope="rowgroup" rowspan="2" class="bg_striped">연습</th>
+                  <th scope="row">닉네임</th>
+                  <td th:text="${nickname}">닉네임</td>
+                  <th scope="row">연습</th>
+                  <td th:text="${title}">세트 이름</td>
+                </tr>
+                <tr style="height:49.25px;">
+                  <th scope="row">방식</th>
+                  <td th:text="${mode == 'live'} ? '우리끼리 라운드' : '기록 모드'">기록 모드</td>
+                  <th scope="row">과목 수</th>
+                  <td th:text="${courses.size()}">0</td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="f_r w_20 tbl_row" style="width: 21%">
+              <table class="tbl_type1">
+                <caption class="dku-caption">학점</caption>
+                <colgroup><col style="width: 80%"><col></colgroup>
+                <tbody style="font-size:11px;">
+                <tr><th scope="row">학기최대학점(A)</th><td class="ta_c">19</td></tr>
+                <tr><th scope="row">신청가능학점</th><td class="ta_c">19</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="tabs ui-tabs ui-widget ui-widget-content ui-corner-all">
+            <div class="tab_cont ui-tabs-panel ui-widget-content ui-corner-bottom" id="tabs-1">
+              <div class="section_tbl">
+                <div class="section_mid_tit">
+                  <div class="dku-hint">
+                    <p>더블클릭하면 해당 강좌가 수강신청 됩니다.</p>
+                    <p th:if="${mode == 'live'}">정원은 정각 5초 전 참가자 수로 정해집니다. 남은 자리는 새로고침해야 보입니다.</p>
+                  </div>
+                </div>
+                <div class="tbl_column">
+                  <table class="tbl_mixed">
+                    <caption class="dku-caption">수강계획도우미</caption>
+                    <colgroup>
+                      <col style="width: 55px"><col style="width: 20px"><col style="width: 130px"><col style="width: 20px">
+                      <col style="width: 55px"><col><col style="width: 38px"><col style="width: 38px"><col style="width: 38px">
+                    </colgroup>
+                    <thead>
+                    <tr>
+                      <th scope="col">교과목<br>번호</th><th scope="col">분반</th><th scope="col">교과목명</th>
+                      <th scope="col">학점</th><th scope="col">교강사명</th><th scope="col">요일/교시/강의실</th>
+                      <th scope="col">마감여부</th><th scope="col">신청<br>인원</th><th scope="col">제한<br>인원</th>
+                    </tr>
+                    </thead>
+                    <tbody id="courseTbody">
+                    <tr class="course-row" style="cursor: pointer;" th:each="c : ${courses}"
+                        th:data-course-id="${c.id()}" th:data-code="${c.code()}" th:data-division="${c.division()}"
+                        th:data-name="${c.name()}" th:data-credit="${c.credit()}" th:data-professor="${c.professor()}"
+                        th:data-schedule="${c.schedule()}">
+                      <td th:text="${c.code()}">329810</td>
+                      <td class="ta_c" th:text="${c.division()}">1</td>
+                      <td class="ta_l" th:text="${c.name()}">데이터베이스</td>
+                      <td class="ta_c" th:text="${c.credit()}">3</td>
+                      <td th:text="${c.professor()}"></td>
+                      <td class="ta_l" th:text="${c.schedule()}"></td>
+                      <td><span class="full-flag" th:classappend="${c.full()} ? 'is-full'" th:text="${c.limit() == null} ? '-' : (${c.full()} ? 'Y' : 'N')">-</span></td>
+                      <td class="applied-count" th:text="${c.applied() == null} ? '-' : ${c.applied()}">-</td>
+                      <td class="limit-count" th:text="${c.limit() == null} ? '-' : ${c.limit()}">-</td>
+                    </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section_tbl">
+            <div class="section_mid_tit"><h4 class="tit_mid">수강신청내역</h4></div>
+            <div class="tbl_column">
+              <table class="tbl_striped tbl_column" id="tkcrsAplTbl">
+                <caption class="dku-caption">수강신청 내역</caption>
+                <colgroup><col style="width: 50px"><col style="width: 70px"><col style="width: 30px"><col><col style="width: 40px"><col style="width: 60px"><col style="width: 160px"></colgroup>
+                <thead>
+                <tr><th scope="col">삭제</th><th scope="col">교과목번호</th><th scope="col">분반</th><th scope="col">교과목명</th><th scope="col">학점</th><th scope="col">교강사명</th><th scope="col">요일/교시/강의실</th></tr>
+                </thead>
+                <tbody id="appliedTbody">
+                <tr id="emptyAppRow"><td colspan="7" class="ta_c">신청 내역이 없습니다.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="section_tbl">
+            <div class="tbl_row">
+              <table>
+                <colgroup><col style="width: 15%"><col style="width: 15%"><col style="width: 15%"><col style="width: 15%"></colgroup>
+                <tbody>
+                <tr>
+                  <th scope="row">신청과목 수</th><td class="ta_c" id="totalCount">0</td>
+                  <th scope="row">신청학점</th><td class="ta_c" id="totalCredit">0</td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="f_r w_29">
+          <div class="tbl_importance">
+            <table id="tkcrsAplTmtblTbl">
+              <caption class="dku-caption">시간표</caption>
+              <colgroup><col style="width: 40px;"><col><col><col><col><col><col></colgroup>
+              <thead><tr><th scope="col"></th><th scope="col">월</th><th scope="col">화</th><th scope="col">수</th><th scope="col">목</th><th scope="col">금</th><th scope="col">토</th></tr></thead>
+              <tbody>
+              <tr th:each="period : ${#numbers.sequence(1, 24)}">
+                <td th:text="${period}">1</td><td></td><td></td><td></td><td></td><td></td><td></td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer"><div class="addr_box"><p>Practice Site (연습용 사이트)</p></div></div>
+</div>
+
+<!-- 처음 화면을 그릴 때 이미 신청한 과목 -->
+<script th:inline="javascript">
+  window.APPLIED_IDS = /*[[${appliedIds}]]*/ [];
+</script>
+<script src="/clock.js"></script>
+<script src="/dku-planner.js"></script>
+</body>
+</html>

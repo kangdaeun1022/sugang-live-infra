@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${round.title()} + ' 결과')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: header}"></div>
+<main class="wrap" id="resultRoot"
+      th:data-title="${round.title()}"
+      th:data-total="${total}"
+      th:data-participants="${participants}"
+      th:data-nickname="${mine?.nickname()}"
+      th:data-success="${mine?.successCount()}"
+      th:data-first="${mine?.firstOffsetMs()}"
+      th:data-last="${mine?.lastOffsetMs()}"
+      th:data-rank="${mine?.rank()}"
+      th:data-url="'/rounds/' + ${round.inviteCode()} + '/result'">
+    <h1 th:text="${round.title()} + ' 결과'">결과</h1>
+    <p class="muted">참가자 <strong th:text="${participants}"></strong>명 · 시각은 오픈 시각 대비 서버가 신청을 받은 시각입니다.</p>
+
+    <section class="card" th:if="${mine != null}">
+        <h2>내 결과</h2>
+        <ul class="stats">
+            <li>순위 <strong th:text="${mine.rank()} + '등 / ' + ${participants} + '명'"></strong></li>
+            <li>성공 <strong th:text="${mine.successCount()} + '/' + ${total} + '과목'"></strong></li>
+            <li>첫 신청 <strong class="offset" th:data-ms="${mine.firstOffsetMs()}">-</strong></li>
+            <li>마지막 신청 <strong class="offset" th:data-ms="${mine.lastOffsetMs()}">-</strong></li>
+        </ul>
+        <canvas id="card" width="600" height="750"></canvas>
+        <a id="download" class="button" download="sugang-round.png">카드 저장</a>
+    </section>
+
+    <h2>순위</h2>
+    <table class="rank">
+        <thead><tr><th>순위</th><th>닉네임</th><th>성공</th><th>첫 신청</th><th>마지막 신청</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${results}">
+            <td th:text="${r.rank()}"></td>
+            <td th:text="${r.nickname()}"></td>
+            <td th:text="${r.successCount()} + '과목'"></td>
+            <td class="offset" th:data-ms="${r.firstOffsetMs()}">-</td>
+            <td class="offset" th:data-ms="${r.lastOffsetMs()}">-</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script src="/card.js"></script>
+<script>
+  (function () {
+    var d = document.getElementById('resultRoot').dataset;
+    var ms = function (v) { return v === undefined || v === '' ? null : Number(v); };
+    document.querySelectorAll('.offset').forEach(function (el) { el.textContent = formatOffset(ms(el.dataset.ms)); });
+    var canvas = document.getElementById('card');
+    if (!canvas) return;
+    drawResultCard(canvas, document.getElementById('download'), {
+      title: d.title,
+      nickname: d.nickname,
+      lines: [
+        ['순위', d.rank + '등 / ' + d.participants + '명'],
+        ['성공', d.success + '/' + d.total + '과목'],
+        ['첫 신청', formatOffset(ms(d.first))],
+        ['마지막 신청', formatOffset(ms(d.last))]
+      ],
+      url: location.host + d.url
+    });
+  })();
+</script>
+</body>
+</html>

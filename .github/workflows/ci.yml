@@ -1,0 +1,35 @@
+# Static checks only: no cloud credentials, no VPN, nothing is deployed from CI.
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=terraform/stack fmt -check -recursive
+      - run: terraform -chdir=terraform/stack init -backend=false -input=false
+      - run: terraform -chdir=terraform/stack validate
+      - uses: terraform-linters/setup-tflint@v4
+      - run: tflint --chdir=terraform/stack
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: trivy config (terraform + k8s)
+        uses: aquasecurity/trivy-action@0.28.0
+        with: { scan-type: config, scan-ref: ., severity: "HIGH,CRITICAL", exit-code: "1" }
+      - name: gitleaks (full history)
+        uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: conftest (policy as code)
+        run: |
+          docker run --rm -v "$PWD":/p -w /p openpolicyagent/conftest test --parser hcl2 -p policy/terraform.rego terraform/stack/variables.tf
+          docker run --rm -v "$PWD":/p -w /p openpolicyagent/conftest test -p policy/k8s.rego k8s/app.yaml

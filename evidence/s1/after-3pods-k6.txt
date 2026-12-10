@@ -1,0 +1,25 @@
+
+    checks_total.......: 27001   149.999233/s
+    checks_succeeded...: 100.00% 27001 out of 27001
+    checks_failed......: 0.00%   0 out of 27001
+
+    ✓ ok
+
+    HTTP
+    http_req_duration..............: avg=6.36ms min=1.93ms med=6.12ms max=870.85ms p(90)=8.27ms p(95)=9.09ms
+      { expected_response:true }...: avg=6.36ms min=1.93ms med=6.12ms max=870.85ms p(90)=8.27ms p(95)=9.09ms
+    http_req_failed................: 0.00%  0 out of 27001
+    http_reqs......................: 27001  149.999233/s
+
+    EXECUTION
+    iteration_duration.............: avg=6.53ms min=2.06ms med=6.29ms max=871.03ms p(90)=8.46ms p(95)=9.29ms
+    iterations.....................: 27001  149.999233/s
+    vus............................: 0      min=0          max=2  
+    vus_max........................: 200    min=200        max=200
+
+    NETWORK
+    data_received..................: 25 MB  139 kB/s
+    data_sent......................: 2.0 MB 11 kB/s
+
+
+

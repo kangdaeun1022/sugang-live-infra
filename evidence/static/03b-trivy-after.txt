@@ -1,0 +1,69 @@
+2026-12-10T07:32:52Z	INFO	[misconfig] Misconfiguration scanning is enabled
+2026-12-10T07:32:52Z	INFO	[checks-client] Need to update the checks bundle
+2026-12-10T07:32:52Z	INFO	[checks-client] Downloading the checks bundle...
+234.57 KiB / 234.57 KiB [------------------------------------------------------] 100.00% ? p/s 200ms2026-12-10T07:32:55Z	INFO	[terraform scanner] Scanning root module	file_path="."
+2026-12-10T07:32:55Z	WARN	[terraform parser] Variable values were not found in the environment or variable files. Evaluating may not work correctly.	module="root" variables="api_key, db_password, name_prefix, secret_key, shared_network_id"
+2026-12-10T07:32:55Z	INFO	Detected config files	num=1
+
+Report Summary
+
+┌────────┬───────────┬───────────────────┐
+│ Target │   Type    │ Misconfigurations │
+├────────┼───────────┼───────────────────┤
+│ .      │ terraform │         0         │
+└────────┴───────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+2026-12-10T07:32:55Z	INFO	[misconfig] Misconfiguration scanning is enabled
+2026-12-10T07:32:55Z	INFO	[checks-client] Need to update the checks bundle
+2026-12-10T07:32:55Z	INFO	[checks-client] Downloading the checks bundle...
+191.26 KiB / 234.57 KiB [------------------------------------------------>__________] 81.53% ? p/s ?234.57 KiB / 234.57 KiB [-----------------------------------------------] 100.00% 5.31 MiB p/s 200ms2026-12-10T07:32:57Z	INFO	Detected config files	num=1
+
+Report Summary
+
+┌──────────┬────────────┬───────────────────┐
+│  Target  │    Type    │ Misconfigurations │
+├──────────┼────────────┼───────────────────┤
+│ app.yaml │ kubernetes │         2         │
+└──────────┴────────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+app.yaml (kubernetes)
+=====================
+Tests: 101 (SUCCESSES: 99, FAILURES: 2)
+Failures: 2 (LOW: 0, MEDIUM: 2, HIGH: 0, CRITICAL: 0)
+
+KSV-01010 (MEDIUM): ConfigMap 'sugang-config' in 'sugang' namespace stores sensitive contents in key(s) or value(s) '{"DB_USERNAME"}'
+════════════════════════════════════════
+Storing sensitive content such as usernames and email addresses in configMaps is unsafe
+
+See https://avd.aquasec.com/misconfig/ksv-01010
+────────────────────────────────────────
+
+
+KSV-0125 (MEDIUM): Container app in deployment sugang (namespace: sugang) uses an image from an untrusted registry.
+════════════════════════════════════════
+Ensure that all containers use images only from trusted registry domains.
+
+See https://avd.aquasec.com/misconfig/ksv-0125
+────────────────────────────────────────
+ app.yaml:60-85
+────────────────────────────────────────
+  60 ┌         - name: app
+  61 │           image: kangdaeun/sugang-live:0.2.0
+  62 │           ports:
+  63 │             - containerPort: 8080
+  64 │           envFrom:
+  65 │             - configMapRef: { name: sugang-config }
+  66 │             - secretRef: { name: sugang-secret }
+  67 │           securityContext:
+  68 └             allowPrivilegeEscalation: false
+  ..   
+────────────────────────────────────────
+
+

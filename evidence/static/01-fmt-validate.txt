@@ -1,0 +1,4 @@
+# terraform fmt -check -recursive + validate (2026-12-10)
+fmt: OK (no changes needed)
+Success! The configuration is valid.
+

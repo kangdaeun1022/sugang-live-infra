@@ -1,0 +1,25 @@
+# Terraform: never commit state or real variable values
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+*.tfplan
+plan.json
+
+# Secrets
+.env
+*.pem
+*.key
+id_*
+kubeconfig*
+*.ovpn
+
+# Build output
+app/build/
+app/.gradle/
+node_modules/
+.DS_Store
+*.plan
+tf.plan

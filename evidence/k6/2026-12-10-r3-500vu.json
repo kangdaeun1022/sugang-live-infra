@@ -1,0 +1,218 @@
+{
+    "root_group": {
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "apply 200": {
+                    "passes": 859,
+                    "fails": 266,
+                    "name": "apply 200",
+                    "path": "::apply 200",
+                    "id": "df3dfdc4d1bed8695ffef59961301237"
+                }
+            },
+        "name": "",
+        "path": ""
+    },
+    "metrics": {
+        "http_req_duration{name:play_refresh}": {
+            "max": 1871.15682,
+            "p(90)": 882.2178838000001,
+            "p(95)": 1093.0322207999998,
+            "avg": 367.68481207167036,
+            "min": 1.176322,
+            "med": 247.911749,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        },
+        "http_reqs": {
+            "count": 12786,
+            "rate": 116.48631402183588
+        },
+        "http_req_receiving": {
+            "p(90)": 0.6143190000000001,
+            "p(95)": 1.6016815000000002,
+            "avg": 0.2925485366807444,
+            "min": 0,
+            "med": 0.0199125,
+            "max": 31.432455
+        },
+        "apply_result": {
+            "count": 859,
+            "rate": 7.825883289907479
+        },
+        "apply_result{result:SUCCESS}": {
+            "count": 87,
+            "rate": 0.7926098326215956,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "checks": {
+            "passes": 859,
+            "fails": 266,
+            "value": 0.7635555555555555
+        },
+        "http_req_connecting": {
+            "avg": 2.624166953699359,
+            "min": 0,
+            "med": 0,
+            "max": 106.132209,
+            "p(90)": 0,
+            "p(95)": 20.07973025
+        },
+        "http_req_sending": {
+            "avg": 0.6791598422493282,
+            "min": 0,
+            "med": 0.005885,
+            "max": 109.451318,
+            "p(90)": 0.1559325,
+            "p(95)": 1.7808345
+        },
+        "apply_result{result:FULL}": {
+            "count": 679,
+            "rate": 6.1860008775869355,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "data_sent": {
+            "rate": 18723.77652373072,
+            "count": 2055196
+        },
+        "data_received": {
+            "count": 20691559,
+            "rate": 188509.57604218242
+        },
+        "iterations": {
+            "rate": 4.555228923112618,
+            "count": 500
+        },
+        "http_req_duration{name:apply_early}": {
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        },
+        "http_req_tls_handshaking": {
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0
+        },
+        "http_req_waiting": {
+            "avg": 103.02169287666234,
+            "min": 0,
+            "med": 11.255483,
+            "max": 2000.654292,
+            "p(90)": 348.00852299999997,
+            "p(95)": 630.6464215000001
+        },
+        "iteration_duration": {
+            "p(90)": 109348.665147,
+            "p(95)": 109421.69845674999,
+            "avg": 81764.15805233,
+            "min": 99.795098,
+            "med": 108861.30658050001,
+            "max": 109553.160865
+        },
+        "vus": {
+            "value": 315,
+            "min": 315,
+            "max": 375
+        },
+        "vus_max": {
+            "value": 500,
+            "min": 500,
+            "max": 500
+        },
+        "apply_result{result:TOO_EARLY}": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "http_req_failed": {
+            "passes": 808,
+            "fails": 11978,
+            "value": 0.06319411856718285
+        },
+        "http_req_blocked": {
+            "med": 0.002233,
+            "max": 106.15028,
+            "p(90)": 0.0170535,
+            "p(95)": 20.3488315,
+            "avg": 2.706031031831689,
+            "min": 0.000876
+        },
+        "http_req_duration{name:apply}": {
+            "max": 2000.677762,
+            "p(90)": 886.9023388,
+            "p(95)": 1081.4541504,
+            "avg": 345.633162952,
+            "min": 0.708427,
+            "med": 171.1673,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        },
+        "http_req_duration": {
+            "avg": 103.99340125559208,
+            "min": 0,
+            "med": 11.449532,
+            "max": 2000.677762,
+            "p(90)": 348.717301,
+            "p(95)": 631.79200575
+        },
+        "http_req_duration{expected_response:true}": {
+            "min": 2.919662,
+            "med": 11.798904499999999,
+            "max": 2000.677762,
+            "p(90)": 369.9874387000001,
+            "p(95)": 661.0185547999998,
+            "avg": 110.3397459429788
+        },
+        "http_req_duration{name:play}": {
+            "avg": 20.794226619433218,
+            "min": 3.729365,
+            "med": 17.0018055,
+            "max": 75.966011,
+            "p(90)": 42.475276699999995,
+            "p(95)": 51.0908691,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        },
+        "http_req_duration{name:status}": {
+            "avg": 15.820288900267323,
+            "min": 0,
+            "med": 9.664034000000001,
+            "max": 665.071259,
+            "p(90)": 15.63039870000001,
+            "p(95)": 29.615140099999984,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        }
+    },
+    "setup_data": {
+        "code": "SQHDV6SK",
+        "courseIds": [
+            "16",
+            "17",
+            "18",
+            "19",
+            "20"
+        ],
+        "opensAt": 1796882400000
+    }
+}

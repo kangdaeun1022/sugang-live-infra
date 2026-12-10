@@ -1,0 +1,174 @@
+{
+    "metrics": {
+        "http_req_duration{name:status}": {
+            "med": 11.5775,
+            "p(95)": 42.068599999999996,
+            "p(99)": 90.64496999999997,
+            "max": 336.889,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        },
+        "http_req_duration{name:play}": {
+            "med": 44.4465,
+            "p(95)": 87.35184999999998,
+            "p(99)": 102.38783999999998,
+            "max": 111.438,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        },
+        "http_req_blocked": {
+            "med": 0.002,
+            "p(95)": 0.01,
+            "p(99)": 59.59076,
+            "max": 62.603
+        },
+        "http_req_tls_handshaking": {
+            "med": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0
+        },
+        "iterations": {
+            "count": 200,
+            "rate": 1.9262840192713544
+        },
+        "http_req_duration{name:play_refresh}": {
+            "p(99)": 0,
+            "max": 0,
+            "med": 0,
+            "p(95)": 0,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        },
+        "http_req_receiving": {
+            "p(99)": 1.1515199999999997,
+            "max": 9.37,
+            "med": 0.034,
+            "p(95)": 0.2685999999999998
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 5609,
+            "value": 0
+        },
+        "apply_result{result:SUCCESS}": {
+            "count": 63,
+            "rate": 0.6067794660704766,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "vus": {
+            "value": 200,
+            "min": 200,
+            "max": 200
+        },
+        "data_received": {
+            "count": 5013988,
+            "rate": 48291.824786091696
+        },
+        "apply_result{result:FULL}": {
+            "count": 537,
+            "rate": 5.172072591743587,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "http_req_duration{name:apply}": {
+            "p(99)": 313.58932999999996,
+            "max": 323.599,
+            "med": 228.91649999999998,
+            "p(95)": 308.67955,
+            "thresholds": {
+                "p(95)<60000": false
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(99)": 312.48492,
+            "max": 524.328,
+            "med": 17.767,
+            "p(95)": 251.15159999999997
+        },
+        "iteration_duration": {
+            "med": 103469.9267495,
+            "p(95)": 103627.54731425,
+            "p(99)": 103636.78949875,
+            "max": 103639.104666
+        },
+        "apply_result": {
+            "count": 600,
+            "rate": 5.778852057814063
+        },
+        "data_sent": {
+            "rate": 10036.315365787515,
+            "count": 1042039
+        },
+        "http_req_duration": {
+            "med": 17.767,
+            "p(95)": 251.15159999999997,
+            "p(99)": 312.48492,
+            "max": 524.328
+        },
+        "http_req_waiting": {
+            "med": 17.62,
+            "p(95)": 251.10879999999997,
+            "p(99)": 312.38308,
+            "max": 524.212
+        },
+        "http_req_sending": {
+            "med": 0.006,
+            "p(95)": 0.027,
+            "p(99)": 0.6955999999999997,
+            "max": 2.541
+        },
+        "http_reqs": {
+            "rate": 54.022635320465135,
+            "count": 5609
+        },
+        "http_req_connecting": {
+            "p(99)": 59.55752,
+            "max": 62.462,
+            "med": 0,
+            "p(95)": 0
+        },
+        "vus_max": {
+            "value": 200,
+            "min": 200,
+            "max": 200
+        },
+        "checks": {
+            "passes": 600,
+            "fails": 0,
+            "value": 1
+        }
+    },
+    "setup_data": {
+        "opensAt": 1791284820000,
+        "code": "HMMCUFW5",
+        "courseIds": [
+            "293",
+            "294",
+            "295",
+            "296",
+            "297"
+        ]
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "apply 200": {
+                    "passes": 600,
+                    "fails": 0,
+                    "name": "apply 200",
+                    "path": "::apply 200",
+                    "id": "df3dfdc4d1bed8695ffef59961301237"
+                }
+            }
+    }
+}
