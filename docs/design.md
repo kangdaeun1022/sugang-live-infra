@@ -9,21 +9,10 @@
 - K8s 리소스: Namespace, ConfigMap, Secret(스크립트로 생성, 저장소에 없음), Deployment, Service(NodePort), HPA, PDB, NetworkPolicy (`k8s/app.yaml`).
 
 ## 2.2 요청 흐름
-```mermaid
-sequenceDiagram
-  participant B as 브라우저
-  participant L as Nginx LB
-  participant K as 노드 NodePort(kube-proxy)
-  participant A as 앱 파드
-  participant D as MySQL
-  B->>L: POST /api/rounds/{code}/apply
-  L->>K: least_conn으로 노드 선택
-  K->>A: 파드 선택(DNAT)
-  A->>D: UPDATE live_seat SET applied_count+1 WHERE 여석
-  D-->>A: 1행 변경(성공) 또는 0행(정원 초과)
-  A-->>B: {"result":"SUCCESS"|"FULL"}
-```
-`/actuator/*`는 LB에서 404로 막는다(내부 지표는 클러스터 안 수집 경로만 사용).
+
+![요청 흐름. 원본은 docs/diagrams/request-flow.drawio](../evidence/figures/fig-request-flow.png)
+
+/actuator/*`는 LB에서 404로 막는다(내부 지표는 클러스터 안 수집 경로만 사용).
 
 ## 2.3 배포 흐름 (재현 절차)
 
