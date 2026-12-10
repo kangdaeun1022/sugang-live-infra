@@ -8,6 +8,9 @@ packages:
 write_files:
   - path: /etc/nginx/conf.d/sgl.conf
     content: |
+      # Static assets only (css, js, images). Pages and APIs carry per-user or per-second data and are never cached.
+      proxy_cache_path /var/cache/nginx/sgl levels=1:2 keys_zone=sgl_static:10m max_size=200m inactive=30m use_temp_path=off;
+
       log_format sgl '$remote_addr [$time_iso8601] "$request" $status $request_time '
                      'up=$upstream_addr ut=$upstream_response_time cache=$upstream_cache_status';
       access_log /var/log/nginx/sgl.access.log sgl;
@@ -33,8 +36,26 @@ write_files:
           proxy_next_upstream error timeout http_502 http_503;
           proxy_connect_timeout 3s;
         }
+        # Static assets: the app sends Last-Modified but no Cache-Control, so the TTL is set here.
+        # cache_lock collapses simultaneous misses at the round opening into one upstream request;
+        # use_stale keeps serving a cached copy while the upstream errors or refreshes.
+        location ~* \.(css|js|png|jpe?g|gif|svg|ico|woff2?)$ {
+          proxy_pass http://k8s_nodes;
+          proxy_http_version 1.1;
+          proxy_set_header Connection "";
+          proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-For $remote_addr;
+          proxy_next_upstream error timeout http_502 http_503;
+          proxy_connect_timeout 3s;
+          proxy_cache sgl_static;
+          proxy_cache_valid 200 10m;
+          proxy_cache_lock on;
+          proxy_cache_use_stale error timeout updating http_502 http_503;
+          add_header X-Cache-Status $upstream_cache_status always;
+        }
         # Internal metrics and health details must not be reachable from the front door.
-        location /actuator/ {
+        # ^~ keeps this ahead of the static-asset regex above.
+        location ^~ /actuator/ {
           return 404;
         }
         location = /nginx_status {
