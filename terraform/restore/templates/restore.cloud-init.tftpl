@@ -1,0 +1,22 @@
+#cloud-config
+ssh_pwauth: false
+ssh_authorized_keys:
+  - ${ssh_public_key}
+package_update: true
+packages:
+  - mysql-server
+  - docker.io
+write_files:
+  # Same time zone as the source DB. No binary log: the restore replays the source's log, it does not write its own.
+  - path: /etc/mysql/mysql.conf.d/zz-sgl.cnf
+    content: |
+      [mysqld]
+      bind-address = 127.0.0.1
+      default-time-zone = '+09:00'
+      skip-log-bin
+runcmd:
+  - systemctl restart mysql
+  - systemctl enable --now docker
+  - docker pull ${app_image}
+  - ufw allow 22/tcp
+  - ufw --force enable

@@ -29,7 +29,7 @@ terraform/stack/   전체 스택 (K8s 클러스터, DB VM, LB VM, 부하 생성�
 terraform/smoke/   VM 1대로 하는 생성, 삭제, 재생성 시험
 k8s/app.yaml       Deployment, Service, HPA, PDB, NetworkPolicy
 app/               sugang-live 소스 (과제 전부터 있던 앱)
-scripts/           bootstrap-kubectl, create-secret, deploy, install-addons, run-load, chaos-s1, backup-pitr-test, restore-drill, policy-check
+scripts/           bootstrap-kubectl, create-secret, deploy, install-addons, run-load, chaos-s1, backup-pitr-test, restore-drill, offsite-restore-drill, policy-check
 tests/k6/          round-spike.js (정각 몰림), steady.js (고정 요청률)
 policy/            Conftest 규칙 (Policy as Code)
 .github/workflows/ci.yml   fmt, validate, tflint, trivy, gitleaks, conftest
@@ -100,6 +100,8 @@ S2_FIXED=1 ./scripts/run-load.sh "s2-${RUN_ID}-500vu" 500
 S2는 라운드 생성만 별도 k6 실행으로 준비한다. 계측 실행은 참가자마다 HTTP 요청 22건을 보내며, 50 VU와 500 VU에서 각각 1,100건과 11,000건인지 k6가 검증한다.
 
 새 DB와 앱 복구를 연습하려면 `mysql:8.0`과 `kangdaeun/sugang-live:0.2.0` 이미지를 받은 뒤 `./scripts/restore-drill.sh`를 실행한다. 리허설은 로컬 Docker와 더미 데이터에서 수행된다.
+
+Solid Cloud에서 외부 백업과 복구 VM 시험을 하려면 키를 Keychain에서 불러온 터미널에서 `./scripts/offsite-restore-drill.sh`를 실행한다. DB VM의 덤프와 binlog를 부하 생성기 VM에 복사하고, 쓰기 부하 중 DB의 MySQL을 멈춘 뒤 `terraform/restore`로 임시 VM을 만들어 그 복사본만으로 복구한다. 결과는 `evidence/backup/<날짜>-offsite-restore.txt`에 저장되고, 끝나면 임시 VM을 삭제하고 DB의 MySQL을 다시 시작한다. 스크립트는 `plan`이 VM 한 대 추가인지 먼저 확인한다.
 
 **5. 정적 분석과 정책**
 ```bash

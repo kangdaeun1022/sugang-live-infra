@@ -1,0 +1,4 @@
+# The drill script copies these two lines from terraform/stack/terraform.tfvars when this file is missing.
+# Secrets go in env vars: TF_VAR_api_key  TF_VAR_secret_key
+name_prefix       = "<student-id>"
+shared_network_id = "<uuid-of-shared-network>"
