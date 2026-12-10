@@ -1,0 +1,36 @@
+// Render from the repository root:
+// dot -Tpng docs/diagrams/workflows.dot -o evidence/figures/fig-workflows.png
+digraph workflows {
+    graph [rankdir=LR, bgcolor="white", pad=0.12, nodesep=0.24, ranksep=0.38, dpi=156]
+    node [shape=box, style="rounded,filled", fillcolor="#edf4fa", color="#7095b4",
+          fontname="Apple SD Gothic Neo", fontsize=12, margin="0.15,0.10"]
+    edge [color="#52718a", arrowsize=0.7]
+
+    deployment [label="배포", shape=plaintext, fillcolor="white"]
+    plan [label="Terraform\nplan · apply"]
+    upstream [label="워커 IP 확인\nLB 업스트림 반영"]
+    app [label="Kubernetes 앱 배포\nSecret · metrics-server"]
+    readiness [label="롤아웃 · HTTP 검증"]
+    deployment -> plan -> upstream -> app -> readiness
+
+    failure [label="S1 장애", shape=plaintext, fillcolor="white"]
+    ongoing [label="150 req/s\n정상 기준선"]
+    fault [label="파드 삭제 또는\n워커 연결 차단"]
+    failover [label="나머지 파드와\n업스트림으로 우회"]
+    impact [label="오류율 · 지속 시간 비교"]
+    failure -> ongoing -> fault -> failover -> impact
+
+    growth [label="S2 성장", shape=plaintext, fillcolor="white"]
+    spike [label="정각 몰림\n실패 재현"]
+    inspect [label="LB 로그와\n자원 사용률 확인"]
+    tune [label="연결 한도 조정\nTerraform에 반영"]
+    compare [label="50 → 500 VU\n실패율 · p95 비교"]
+    growth -> spike -> inspect -> tune -> compare
+
+    {rank=same; deployment; failure; growth}
+    deployment -> failure -> growth [style=invis, weight=100]
+    {rank=same; plan; ongoing; spike}
+    {rank=same; upstream; fault; inspect}
+    {rank=same; app; failover; tune}
+    {rank=same; readiness; impact; compare}
+}

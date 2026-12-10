@@ -1,0 +1,12 @@
+2026-12-10 19:51 KST — CI 단계 로컬 검증
+actionlint .github/workflows/ci.yml: exit 0
+Terraform fmt -check -recursive + validate (stack, smoke): exit 0
+Trivy v0.70.0 config --skip-dirs app --severity HIGH,CRITICAL --exit-code 1 .: exit 0
+  k8s/app.yaml: HIGH/CRITICAL 0
+  terraform/smoke: HIGH/CRITICAL 0
+  terraform/stack: HIGH/CRITICAL 0
+  실습 키와 tfvars 없이 소스를 검사했다. AWS CloudFront 전용 규칙 한 개는 도구 버전 조건에 따라 건너뛰었다.
+Conftest 정상 입력: Terraform 1/1, Kubernetes 21/21 통과
+Conftest 위반 테스트: Kubernetes limits 위반 2건, Terraform sensitive 위반 3건 탐지
+Gitleaks 전체 로컬 Git 이력: 커밋 9개 검사, 유출 탐지 0건
+이 기록은 수정한 CI 설정에 대한 로컬 검증이다.

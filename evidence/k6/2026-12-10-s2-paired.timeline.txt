@@ -1,0 +1,16 @@
+Solid Cloud k6 1.4.0, 2026-12-10 KST, same deployment and LB/DB/loadgen configuration
+Command: ./scripts/run-load.sh s2-paired-<VU>vu <VU> EARLY=0 REFRESH=3
+2026-12-10 19:48:00 KST  50 VU start
+deployment.apps/sugang   3/3   3     3     127m
+horizontalpodautoscaler.autoscaling/sugang   Deployment/sugang   cpu: 1%/60%   3     6     3     127m
+peak CPU busy db: 2%
+peak CPU busy loadgen: 3%
+saved evidence/k6/2026-12-10-s2-paired-50vu.json and .cpu.txt, .db-vmstat.txt, .loadgen-vmstat.txt
+2026-12-10 19:50:02 KST  50 VU end
+2026-12-10 19:50:02 KST  500 VU start
+deployment.apps/sugang   3/3   3     3     130m
+horizontalpodautoscaler.autoscaling/sugang   Deployment/sugang   cpu: 5%/60%   3     6     3     130m
+peak CPU busy db: 29%
+peak CPU busy loadgen: 21%
+saved evidence/k6/2026-12-10-s2-paired-500vu.json and .cpu.txt, .db-vmstat.txt, .loadgen-vmstat.txt
+2026-12-10 19:52:05 KST  500 VU end

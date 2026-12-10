@@ -2,7 +2,7 @@
 
 학번 32220018, 단국대학교 컴퓨터공학과, 개인 과제
 
-수강신청 "정각 몰림"을 연습하는 웹 서비스(sugang-live)를 Terraform으로 만든 Kubernetes + Nginx LB + MySQL 구성에 올렸다. 그 위에서 200~500명 몰림 부하와 장애 주입, 시점 복구를 직접 측정했다.
+수강신청 "정각 몰림"을 연습하는 웹 서비스(sugang-live)를 Terraform으로 만든 Kubernetes + Nginx LB + MySQL 구성에 올렸다. 그 위에서 50~500명 몰림 부하와 장애 주입, 시점 복구를 직접 측정했다.
 
 - 우선순위: **성능과 확장 1위 / 가용성 2위** (근거: `docs/requirements.md`)
 - 앱은 과제 이전에 만든 기존 프로젝트이고 이번 과제의 산출물은 인프라 설계, 구축, 측정과 시나리오 대응이다. 외부 운영 서비스에는 부하를 주지 않았다.
@@ -12,13 +12,14 @@
 ## 한눈에 보는 결과
 | 항목 | 결과 | 원본 |
 |---|---|---|
+| S2 50 → 500 VU 재측정 | 신청 150 → 1,500건, 전체 HTTP 1,709 → 16,509건, 실패 0% → 0%, 전체 p95 103 → 830 ms | `scenarios/S2-growth.md` |
 | 500명 정각 몰림 (LB 한도 조치 후) | 요청 14,009건, 실패 0%, 전체 p95 1.94 s, 오픈 1초 1,509 req/s | `evidence/k6/2026-12-10-r3-500vu-lbfix.json` |
 | 조치 전 500명 | 실패 6.32% (LB 연결 한도) | `evidence/04-load-baseline.md` |
 | S1 파드 삭제 (개선 전 → 후) | 실패 16.34% (31초) → 0.00% | `scenarios/S1-failure.md` |
 | S1 워커 노드 불통 | 27,001건 중 1건 실패 (0.004%) | `evidence/s1/` |
-| 시점 복구 (PITR) | 복구 행 수가 사고 시점과 일치, RTO 1.5 s (데이터 71 KB 기준) | `evidence/backup/` |
+| 시점 복구 (PITR) | 같은 VM에서 71.5 KB 덤프·binlog 재생 1.5 s, 두 테이블 행 수 일치. 전체 장애 RTO·RPO 미측정 | `evidence/backup/` |
 | 정적 분석 | Trivy K8s 14건 → 2건, Gitleaks 0건, TFLint 0건 | `evidence/static/` |
-| 남은 병목 | 좌석 한 행 `UPDATE` 직렬화 (신청 p95 3~10 s로 불안정) | `evidence/05-load-tuning.md` |
+| 남은 병목 | 좌석 한 행 `UPDATE` 직렬화 (500 VU 신청 p95 2.39~10.5 s) | `evidence/05-load-tuning.md` |
 
 ## 저장소 구조
 ```
@@ -38,47 +39,73 @@ THIRD_PARTY.md     외부 구성요소, 버전, 라이선스, 출처
 ```
 
 ## 재현 절차
-전제: Solid Cloud 계정, OpenVPN 연결, Docker, Terraform, 컨트롤 노드 SSH 접근. k6가 설치된 부하 생성기는 Terraform이 만든다.
 
-**1. 설정 (비밀은 파일이 아닌 환경변수)**
+Solid Cloud 계정, OpenVPN 연결, Docker, Terraform, `envsubst`와 컨트롤 노드 SSH 접근이 필요하다. k6가 설치된 부하 생성기는 Terraform이 만든다. 아래 명령은 저장소 루트에서 실행한다.
+
+**1. 설정**
+
 ```bash
-cd terraform/stack
-cp terraform.tfvars.example terraform.tfvars   # name_prefix, shared_network_id 입력. 이 파일은 .gitignore 대상
-export TF_VAR_api_key="..." TF_VAR_secret_key="..." TF_VAR_db_password="..."   # 키체인에서 읽어도 된다
+cp terraform/stack/terraform.tfvars.example terraform/stack/terraform.tfvars
+# terraform.tfvars에 name_prefix, shared_network_id 등을 입력한다.
+printf 'Solid Cloud API key: '; read -rs TF_VAR_api_key; printf '\n'
+printf 'Solid Cloud secret key: '; read -rs TF_VAR_secret_key; printf '\n'
+printf 'MySQL password: '; read -rs TF_VAR_db_password; printf '\n'
+export TF_VAR_api_key TF_VAR_secret_key TF_VAR_db_password
 ```
 
-**2. 인프라 생성** (약 5분: 클러스터 4분 30초, DB 38초, LB 22초)
-```bash
-terraform init -input=false
-terraform plan -input=false
-terraform apply -input=false
-```
-- CKS 클러스터는 워커 IP를 출력하지 않으니 콘솔의 인스턴스 목록에서 워커 3대 IP를 찾아 `terraform.tfvars`의 `worker_ips`에 넣은 뒤 `terraform apply -replace=cloudstack_instance.lb -input=false`로 LB를 다시 만든다(22초).
+**2. 인프라 생성**
 
-**3. 앱 배포** (컨트롤 노드 IP는 콘솔에서 확인)
 ```bash
-./scripts/bootstrap-kubectl.sh <control-ip>  # 새 컨트롤 노드에서 cloud 계정에 kubeconfig와 kubectl 준비 (1회)
-./scripts/create-secret.sh <control-ip>     # DB 비밀번호와 쿠키 서명 키로 K8s Secret 생성
-./scripts/deploy.sh <control-ip>            # k8s/app.yaml 적용, DB 주소는 terraform output에서
-./scripts/install-addons.sh <control-ip>    # metrics-server (HPA에 필요)
+terraform -chdir=terraform/stack init -input=false
+terraform -chdir=terraform/stack plan -input=false
+terraform -chdir=terraform/stack apply -input=false
+```
+
+콘솔에서 워커 IP를 확인해 `terraform/stack/terraform.tfvars`의 `worker_ips`에 입력한다. 처음 배포했거나 워커 IP가 바뀐 경우 LB를 다시 만든다.
+
+```bash
+terraform -chdir=terraform/stack apply -replace=cloudstack_instance.lb -input=false
+```
+
+**3. 앱 배포**
+
+콘솔에서 컨트롤 노드 IP를 확인한다.
+
+```bash
+printf 'Control node IP: '; read -r CONTROL
+./scripts/bootstrap-kubectl.sh "$CONTROL"  # 새 노드에서 1회
+./scripts/create-secret.sh "$CONTROL"
+./scripts/deploy.sh "$CONTROL"
+./scripts/install-addons.sh "$CONTROL"
 ```
 
 **4. 검증**
+
 ```bash
-CONTROL=<control-ip> LOADGEN=<loadgen-ip> LB_IP=<lb-ip> DB=<db-ip> ./scripts/run-load.sh r3-500vu 500
-CONTROL=<control-ip> LOADGEN=<loadgen-ip> LB_IP=<lb-ip> WORKER=<worker-ip> ./scripts/chaos-s1.sh pod   # 또는 node
-DB=<db-ip> ./scripts/backup-pitr-test.sh
+LOADGEN="$(terraform -chdir=terraform/stack output -raw loadgen_ip)"
+LB_IP="$(terraform -chdir=terraform/stack output -raw lb_ip)"
+DB="$(terraform -chdir=terraform/stack output -raw db_ip)"
+export CONTROL LOADGEN LB_IP DB
+RUN_ID="$(date +%H%M%S)"
+./scripts/run-load.sh "s2-${RUN_ID}-50vu" 50 EARLY=0 REFRESH=3
+./scripts/run-load.sh "s2-${RUN_ID}-500vu" 500 EARLY=0 REFRESH=3
+./scripts/chaos-s1.sh pod
+./scripts/backup-pitr-test.sh
 ```
-결과는 `evidence/k6`, `evidence/s1`, `evidence/backup`에 저장된다.
+
+결과는 `evidence/k6`, `evidence/s1`, `evidence/backup`에 저장된다. 워커 불통 시험을 재현할 때는 `WORKER`에 대상 워커 IP를 지정해 내보낸 뒤 `./scripts/chaos-s1.sh node`를 실행한다.
 
 **5. 정적 분석과 정책**
 ```bash
 terraform -chdir=terraform/stack fmt -check -recursive && terraform -chdir=terraform/stack validate
 docker run --rm -v "$PWD/terraform/stack":/data -w /data ghcr.io/terraform-linters/tflint
 docker run --rm -v "$PWD":/src aquasec/trivy config /src/terraform/stack
-docker run --rm -v "$PWD":/repo zricethezav/gitleaks:latest detect --no-git --source /repo --config /repo/.gitleaks.toml
+docker run --rm -v "$PWD/k8s":/src:ro aquasec/trivy config /src
+docker run --rm -v "$PWD":/repo:ro -w /repo zricethezav/gitleaks:latest git --redact --config .gitleaks.toml .
 ./scripts/policy-check.sh
 ```
+
+ZIP에서 풀어 확인할 때는 Gitleaks 명령의 `git`을 `dir`로 바꾸면 파일 자체를 검사한다.
 
 **6. 정리** (쿼터 반환)
 ```bash
@@ -90,7 +117,7 @@ terraform -chdir=terraform/stack destroy -input=false
 - 공급자가 워커 IP를 노출하지 않아 Terraform이 알 길이 없다. LB 업스트림은 한 번 수동으로 입력해야 한다.
 - 부하 생성기 1 vCPU가 500 VU에서 65~79%까지 올라가서 500명 넘는 규모는 측정하지 못했다.
 - 백업은 DB VM 디스크에만 있고 다른 곳으로 복사하는 기능은 아직 만들지 않았다.
-- 500 VU 신청 p95가 시험마다 2.9~10.5 s 사이에서 흔들린다. 앱의 한 행 잠금이 병목인데 이번 범위에서는 해결하지 않았다.
+- 500 VU 신청 p95가 시험마다 2.39~10.5 s 사이에서 흔들린다. 앱의 한 행 잠금이 병목인데 이번 범위에서는 해결하지 않았다.
 
 ## 보안 안내
 저장소에는 API 키, 비밀번호, `tfvars`, `tfstate`, kubeconfig가 없다(`.gitignore`, Gitleaks 0건). 시험용 사용자는 생성된 이름을 쓴다. 자세한 내용은 `docs/security.md`에 정리했다.

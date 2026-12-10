@@ -16,6 +16,8 @@
 
 ## 2.3 배포 흐름 (재현 절차)
 
+![배포, S1 장애 대응, S2 성장 대응 흐름](../evidence/figures/fig-workflows.png)
+
 1. `terraform apply`로 CKS 클러스터(4노드), DB VM, LB VM을 만든다. 키는 환경변수로 넘긴다. DB와 LB는 cloud-init이 MySQL과 Nginx를 설치한다.
 2. `scripts/bootstrap-kubectl.sh`로 컨트롤 노드의 `cloud` 계정에 kubeconfig와 kubectl을 준비하고, `scripts/create-secret.sh`로 K8s Secret을 만든다. Secret 값은 저장소에 없다.
 3. `scripts/deploy.sh`로 `k8s/app.yaml`을 적용한다.
@@ -26,7 +28,7 @@
 
 - 파드 종료: ReplicaSet이 새 파드를 만들고 나머지 파드가 요청을 받는다. 오류 0%.
 - 워커 노드 불통: LB가 연결 타임아웃 3 s 뒤 다음 노드로 재시도한다. 오류 0.004%.
-- DB VM 상실: Terraform으로 VM을 다시 만들고 덤프와 binlog로 복구한다(수동). 복구는 수 초, 커밋 유실 0.
+- DB 논리 장애: 같은 VM의 복사본에 덤프와 binlog를 재생해 복구를 시험했다. DB VM이나 디스크를 잃으면 외부 백업으로 새 VM을 복구하는 절차가 필요하다. 현재 백업은 DB VM 디스크에만 있다(5.3절).
 - LB VM 상실: `apply -replace`로 22 s에 다시 만든다(수동). 재생성 뒤 IP가 같았다.
 
 ## 2.5 단일 장애점과 수용 위험
@@ -35,7 +37,7 @@
 | 앱 파드 | 3~6 | 없음 (자동 복구) | HPA, PDB, 분산 | 해결 |
 | 워커 노드 | 3 | 없음 (LB 우회) | 노드 분산 | 해결 |
 | Nginx LB VM | 1 | 전체 중단 | `-replace` 22초로 재생성 | 수용 (이중화는 고정 IP 공유가 필요해 Shared Network에서 어려움) |
-| DB VM | 1 | 전체 중단, 데이터는 보존 | binlog PITR, 재생성 스크립트 | 수용 (복제본은 쓰기 지연과 비용 증가) |
+| DB VM | 1 | 전체 중단. 디스크 상실 시 원본과 로컬 백업 유실 | 디스크가 살아 있으면 binlog PITR. 디스크 상실에 대비한 외부 백업은 향후 과제 | 수용 (복제본은 쓰기 지연과 비용 증가) |
 | 컨트롤 플레인 | 1 | 새 파드 생성과 스케줄 불가, 기존 파드는 계속 처리 | 클러스터 재생성 | 수용 (HA 컨트롤 플레인은 쿼터 초과) |
 | Shared Network | 1 | 학생 전체 공유 | ufw, SSH 키, NetworkPolicy | 수용 위험 |
 

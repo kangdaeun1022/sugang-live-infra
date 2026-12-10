@@ -22,7 +22,8 @@
 
 ![전체 재생성 단계별 소요 시간. CKS 클러스터가 apply 시간의 대부분이다.](../evidence/figures/fig-rebuild-time.png)
 
-VM 1대 시험 (`terraform/smoke`, `evidence/01-smoke-cycle.md`)
+### VM 1대 시험 (`terraform/smoke`, `evidence/01-smoke-cycle.md`)
+
 | 단계 | 시간 |
 |---|---|
 | apply (1회차) | 22.6 s |
@@ -32,7 +33,8 @@ VM 1대 시험 (`terraform/smoke`, `evidence/01-smoke-cycle.md`)
 
 콘솔 조작 없이 코드만으로 재생성된다. 재생성하면 IP가 바뀐다(10.0.11.30 → 10.0.10.27). 그래서 어떤 설정에도 VM IP를 박지 않고 스크립트는 환경변수나 Terraform 출력에서 받는다.
 
-전체 스택 (`terraform/stack`, `evidence/02-stack-apply.md`)
+### 전체 스택 (`terraform/stack`, `evidence/02-stack-apply.md`)
+
 | 단계 | 시간 |
 |---|---|
 | apply (CKS 클러스터 4 m 31 s, DB 38 s, LB 22 s) | 4 m 53 s |
@@ -42,9 +44,7 @@ VM 1대 시험 (`terraform/smoke`, `evidence/01-smoke-cycle.md`)
 
 배포한 서비스가 응답하는 화면이다(`evidence/screens/`, 재생성 전 클러스터에서 찍었고 재생성 후에는 같은 경로에서 200 응답과 k6 시험으로 확인했다). 주소창과 IP는 담지 않았다.
 
-![재생성 후 서비스 첫 화면](../evidence/screens/service-home.png)
-
-![라운드 화면](../evidence/screens/service-battle.png)
+![재생성 전 서비스 첫 화면](../evidence/screens/service-home.png) ![라운드 화면](../evidence/screens/service-battle.png)
 
 ## 3.3 재현 중 막힌 문제
 | 문제 | 원인 | 해결 |

@@ -25,9 +25,9 @@ sugang-live(수강신청 정각 몰림 연습 서비스)를 Solid Cloud에 올�
 
 수강신청 연습 사이트는 정각 한 시점에 접속이 몰리는 서비스라 성능과 확장을 1순위, 가용성을 2순위로 놓았다. Terraform으로 Kubernetes 클러스터(4노드), Nginx 로드밸런서 VM, MySQL VM, 부하 생성기 VM을 만들고 앱을 배포했다. 앱은 과제 전에 만든 기존 프로젝트이고 이번 과제에서 새로 한 일은 인프라 설계, 구축, 측정, 시나리오 대응이다.
 
-500명이 정각에 몰리는 시험에서 처음 6.32%가 실패했다. 원인은 LB 연결 한도(768)였고, 한도를 올리자 실패가 0%가 됐다. 이때 전체 p95는 1.94초, 오픈 1초 구간 요청률은 1,509 req/s였다. 장애 시험(S1)에서는 파드가 1개일 때 파드 삭제로 31초 동안 요청 16.34%가 실패했고, 파드를 3개 이상 두고 PDB를 걸자 0%가 됐다. 워커 노드를 막아도 27,001건 중 1건만 실패했다. 바이너리 로그 시점 복구는 사고 시각의 행 수(951/3,295)와 정확히 맞았고 복구에 1.5초 걸렸다(데이터 71 KB 기준). 정적 분석은 Trivy K8s 14건을 2건으로 줄였고 Gitleaks와 TFLint는 0건이다.
+500명이 정각에 몰리는 시험에서 처음 6.32%가 실패했다. 원인은 LB 연결 한도(768)였고, 한도를 올리자 실패가 0%가 됐다. 이때 전체 p95는 1.94초, 오픈 1초 구간 요청률은 1,509 req/s였다. S2 재측정에서 50 VU에서 500 VU로 늘리자 정각 신청 요청은 150건에서 1,500건으로 늘었다. 두 시험 모두 실패율은 0%였고, 500 VU의 전체 p95는 830ms였다. 장애 시험(S1)에서는 파드가 1개일 때 파드 삭제로 31초 동안 요청 16.34%가 실패했고, 파드를 3개 이상 두고 PDB를 걸자 0%가 됐다. 워커 노드를 막아도 27,001건 중 1건만 실패했다. 같은 DB VM에서 71.5KB 덤프와 binlog를 재생하는 데 1.5초가 걸렸다. 비교한 두 테이블의 행 수(951/3,295)는 사고 시점과 같았다. 정적 분석은 Trivy K8s 14건을 2건으로 줄였고 Gitleaks와 TFLint는 0건이다.
 
-남은 문제는 신청 쓰기다. 신청 쓰기가 좌석 한 행에 직렬화돼서 500명일 때 신청 p95가 시험마다 2.9~10.5초로 흔들렸고, 앱을 바꾸지 않고는 줄이지 못했다. 컨트롤 플레인, DB, LB는 단일 장애점으로 남겼다.
+남은 문제는 신청 쓰기다. 신청 쓰기가 좌석 한 행에 직렬화돼서 500명일 때 신청 p95가 시험마다 2.39~10.5초로 흔들렸고, 앱을 바꾸지 않고는 줄이지 못했다. 컨트롤 플레인, DB, LB는 단일 장애점으로 남겼다.
 """
 
 LIMITS = """# 10. 한계와 향후 과제
@@ -74,7 +74,7 @@ SLO_RESULT = """## 6.2 달성 결과
 | SLI | SLO | 결과 | 판정 |
 |---|---|---|---|
 | 가용성 | ≥ 99.9% | 200명 0.00% 실패. 500명은 처음 6.32%(LB 한도), 조치 뒤 0.00% | 조치 후 충족 |
-| 지연 (전체 p95) | < 2 s | 200명 389~684 ms. 500명은 한 번 1.94 s, 이후 3.9~5.6 s | 200명 충족, 500명 일관성 없음 |
+| 지연 (전체 p95) | < 2 s | 200명 389~684 ms. 500명은 0.83~5.59 s | 200명 충족, 500명 일관성 없음 |
 | 신청 정합성 | 초과 0건 | 정원 초과 신청 0건 (200명 63건, 500명 153건) | 충족 |
 | 복구 (파드와 노드 장애) | < 0.1% | 파드 삭제 0.00%, 워커 노드 차단 0.004% | 충족 |
 
@@ -98,17 +98,13 @@ def main() -> None:
                    ("How I checked AI output", "9.4 결과 검증 방법")]:
         ai = ai.replace("## " + en, "## " + ko)
 
-    ch4 = ("# 4. 부하 시험\n\n모든 수치의 원본은 `evidence/` 아래 파일이다.\n\n"
-           + retitle(slice_h2(ops, "## 4.2 부하 시험 결과"), "## 4.1 기준선과 500명 시험") + "\n"
-           + retitle(s2.split("\n", 1)[1].lstrip("\n"), "## 4.2 시나리오 S2 (성장: 200명에서 500명)", demote=True).replace("\n## 4.2 시나리오", "## 4.2 시나리오", 1)
-           if False else "")
     s2_body = "\n".join(s2.split("\n")[1:]).strip("\n")
     s1_body = "\n".join(s1.split("\n")[1:]).strip("\n")
     s2_body = re.sub(r"^## ", "### ", s2_body, flags=re.M)
     s1_body = re.sub(r"^## ", "### ", s1_body, flags=re.M)
     ch4 = ("# 4. 부하 시험\n\n모든 수치의 원본은 `evidence/` 아래 파일이다.\n\n"
            + retitle(slice_h2(ops, "## 4.2 부하 시험 결과"), "## 4.1 기준선과 500명 시험") + "\n"
-           + "## 4.2 시나리오 S2: 성장 (200명에서 500명)\n\n" + s2_body + "\n")
+           + "## 4.2 시나리오 S2: 성장 대응\n\n" + s2_body + "\n")
     ch5 = ("# 5. 장애 시험\n\n"
            + retitle(slice_h2(ops, "## 4.3 장애 시험"), "## 5.1 결과 요약") + "\n"
            + "## 5.2 시나리오 S1: 장애 (파드와 워커 노드 상실)\n\n" + s1_body + "\n\n"
@@ -133,24 +129,32 @@ def main() -> None:
         return
     with tempfile.TemporaryDirectory() as td:
         out = Path(td)
-        (out / "r.md").write_text(mermaid_to_html(report).replace("](../evidence/", f"]({ROOT}/evidence/"))
-        (out / "head.html").write_text(MERMAID_HEAD)
+        markdown = mermaid_to_html(report)
+        (out / "r.md").write_text(markdown.replace("](../evidence/", f"]({ROOT}/evidence/"))
+        (out / "head.html").write_text(MERMAID_HEAD if markdown != report else "")
         (out / "r.css").write_text(
             "body{font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;font-size:11pt;line-height:1.5;"
             "max-width:900px;margin:0 auto;padding:0 12px}"
-            "table{border-collapse:collapse;font-size:9.5pt;margin:8px 0;width:100%}"
+            "table{border-collapse:collapse;font-size:9.5pt;margin:8px 0;width:100%;break-inside:avoid}"
             "th,td{border:0;border-bottom:1px solid #ccc;padding:4px 6px;vertical-align:top;text-align:left}"
             "th{border-bottom:2px solid #444;font-weight:bold}"
             "code{background:none;font-family:Menlo,monospace;font-size:9pt;color:#222}"
             "pre{background:none;border-left:3px solid #ccc;padding:2px 10px;overflow-x:auto}"
-            "h2,h3{break-after:avoid}img,pre.mermaid{break-inside:avoid}img{max-width:100%}h1{border-bottom:2px solid #333;padding-bottom:4px;page-break-before:always}"
-            "h1:first-of-type{page-break-before:avoid}")
+            "@page{size:A4;margin:16mm}"
+            "h1,h2,h3{break-after:avoid}h1{border-bottom:2px solid #333;padding-bottom:4px}"
+            "p,li{orphans:3;widows:3}img,pre.mermaid,tr{break-inside:avoid}img{max-width:100%}"
+            "img[src*='/evidence/screens/']{width:48%;vertical-align:top}")
         subprocess.run(["pandoc", str(out / "r.md"), "-f", "gfm", "-t", "html5", "-s",
-                        "--metadata", "title=최종 과제 보고서", "-c", "r.css", "-H", str(out / "head.html"),
+                        "--metadata", "pagetitle=최종 과제 보고서", "-c", "r.css", "-H", str(out / "head.html"),
                         "--resource-path", str(out), "-o", str(out / "r.html")], check=True)
-        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--virtual-time-budget=30000",
-                        f"--print-to-pdf={DOCS / 'REPORT.pdf'}", f"file://{out / 'r.html'}"],
-                       check=True, capture_output=True)
+        pdf = out / "REPORT.pdf"
+        subprocess.run(
+            [CHROME, "--headless=new", "--disable-gpu", "--disable-background-networking",
+             "--no-pdf-header-footer", "--prefer-css-page-size", "--virtual-time-budget=30000",
+             f"--user-data-dir={out / 'chrome'}", f"--print-to-pdf={pdf}", (out / "r.html").as_uri()],
+            check=True, capture_output=True,
+        )
+        (DOCS / "REPORT.pdf").write_bytes(pdf.read_bytes())
         print("REPORT.pdf written")
 
 
