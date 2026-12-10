@@ -1,0 +1,8 @@
+Solid Cloud access checks (KST): 2026-12-10 20:27:18
+VPN client to /battle: HTTP 200
+VPN client to LB /actuator/health: HTTP 404
+Status: active
+22/tcp                     ALLOW       Anywhere                  
+3306/tcp                   ALLOW       10.0.0.0/16               
+22/tcp (v6)                ALLOW       Anywhere (v6)             
+networkpolicy.networking.k8s.io/sugang-ingress

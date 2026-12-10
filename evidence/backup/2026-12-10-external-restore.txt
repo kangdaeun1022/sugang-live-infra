@@ -1,0 +1,8 @@
+Drill started (UTC): 2026-12-10 11:22:04
+mysql  Ver 8.0.45 for Linux on aarch64 (MySQL Community Server - GPL)
+Backup stored outside both DB containers: 11744 bytes
+Outage triggered (UTC): 2026-12-10 11:22:29
+Rows before failure: 2; restored rows: 1; writes after the snapshot lost: 1
+Verification: restored course set returned HTTP 200 and expected title
+Recovery point age at outage: 2.58 seconds
+Outage to restored application response: 21.23 seconds

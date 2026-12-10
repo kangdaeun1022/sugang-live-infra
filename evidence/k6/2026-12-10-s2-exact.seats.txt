@@ -1,0 +1,8 @@
+Solid Cloud MySQL read-only check, 2026-12-10 KST. Participants include one round host.
+Open time	DB participants	Course	Seat limit	Applications
+20:22:00	51	H1	6	6
+20:22:00	51	H2	6	6
+20:22:00	51	H3	6	6
+20:25:00	501	H1	51	51
+20:25:00	501	H2	51	51
+20:25:00	501	H3	51	51

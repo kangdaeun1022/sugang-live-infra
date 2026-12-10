@@ -1,0 +1,23 @@
+Solid Cloud, k6 1.4.0, 2026-12-10 KST. Both measurements used the same stack.
+Command: S2_FIXED=1 ./scripts/run-load.sh s2-exact-<VU>vu <VU>
+Round creation ran separately. http_reqs is the raw total from each measured k6 run.
+
+2026-12-10 20:19:35 KST  50 VU start
+deployment.apps/sugang   3/3   3     3     159m
+horizontalpodautoscaler.autoscaling/sugang   Deployment/sugang   cpu: 2%/60%   3     6     3     159m
+    ✓ 'count==150' count=150
+    ✓ 'count==1100' count=1100
+    ✓ 'count==50' count=50
+peak CPU busy db: 2%
+peak CPU busy loadgen: 4%
+2026-12-10 20:22:02 KST  50 VU end
+
+2026-12-10 20:22:02 KST  500 VU start
+deployment.apps/sugang   3/3   3     3     162m
+horizontalpodautoscaler.autoscaling/sugang   Deployment/sugang   cpu: 11%/60%   3     6     3     162m
+    ✓ 'count==1500' count=1500
+    ✓ 'count==11000' count=11000
+    ✓ 'count==500' count=500
+peak CPU busy db: 33%
+peak CPU busy loadgen: 20%
+2026-12-10 20:25:05 KST  500 VU end

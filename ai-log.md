@@ -29,3 +29,5 @@ Drafted Terraform (cluster, DB VM, LB VM), cloud-init templates, Kubernetes mani
 fmt/validate, plan read line by line, `kubectl get nodes`, pod logs, `ss -ltn` on the DB, curl through the LB, secret scan of the jar before pushing the image.
 
 Codex reran S2 at 50 and 500 VU on the same stack and checked the completed iterations, HTTP counts, application outcomes and p95 against the saved k6 JSON. It also checked the PITR timer boundaries in the script, rendered the PDF, and ran actionlint and the security checks locally.
+
+For the final S2 run, Codex separated round preparation from the measured run, then checked the raw k6 counts and the MySQL seat totals. It compared the VM cost model with the official AWS price and billing pages, and timed an isolated restore from a synthetic backup until the recovered web page was served.

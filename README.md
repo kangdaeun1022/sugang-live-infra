@@ -12,14 +12,16 @@
 ## 한눈에 보는 결과
 | 항목 | 결과 | 원본 |
 |---|---|---|
-| S2 50 → 500 VU 재측정 | 신청 150 → 1,500건, 전체 HTTP 1,709 → 16,509건, 실패 0% → 0%, 전체 p95 103 → 830 ms | `scenarios/S2-growth.md` |
+| S2 50 → 500 VU 재측정 | 전체 HTTP 1,100 → 11,000건 (**10배**), 실패 0 → 0건, 전체 p95 120 ms → 907 ms | `scenarios/S2-growth.md` |
 | 500명 정각 몰림 (LB 한도 조치 후) | 요청 14,009건, 실패 0%, 전체 p95 1.94 s, 오픈 1초 1,509 req/s | `evidence/k6/2026-12-10-r3-500vu-lbfix.json` |
 | 조치 전 500명 | 실패 6.32% (LB 연결 한도) | `evidence/04-load-baseline.md` |
 | S1 파드 삭제 (개선 전 → 후) | 실패 16.34% (31초) → 0.00% | `scenarios/S1-failure.md` |
 | S1 워커 노드 불통 | 27,001건 중 1건 실패 (0.004%) | `evidence/s1/` |
-| 시점 복구 (PITR) | 같은 VM에서 71.5 KB 덤프·binlog 재생 1.5 s, 두 테이블 행 수 일치. 전체 장애 RTO·RPO 미측정 | `evidence/backup/` |
+| 시점 복구 (PITR) | 같은 VM에서 71.5 KB 덤프·binlog 재생 1.5 s, 두 테이블 행 수 일치. Solid Cloud VM 상실 시 RTO·RPO 미측정 | `evidence/backup/` |
+| 새 DB·앱 복구 리허설 | 로컬 더미 데이터 기준 정상 응답 21.23초, 백업 시점 차이 2.58초, 백업 이후 쓰기 1건 유실 | `evidence/backup/2026-12-10-external-restore.txt` |
+| 비교 운영 비용 | AWS Lightsail 공식 월 정가 기준 VM 6대 $132/월 | `docs/operations.md` 4.5절 |
 | 정적 분석 | Trivy K8s 14건 → 2건, Gitleaks 0건, TFLint 0건 | `evidence/static/` |
-| 남은 병목 | 좌석 한 행 `UPDATE` 직렬화 (500 VU 신청 p95 2.39~10.5 s) | `evidence/05-load-tuning.md` |
+| 남은 병목 | 좌석 한 행 `UPDATE` 직렬화 (500 VU 신청 p95 1.68~10.5 s) | `evidence/05-load-tuning.md` |
 
 ## 저장소 구조
 ```
@@ -27,7 +29,7 @@ terraform/stack/   전체 스택 (K8s 클러스터, DB VM, LB VM, 부하 생성�
 terraform/smoke/   VM 1대로 하는 생성, 삭제, 재생성 시험
 k8s/app.yaml       Deployment, Service, HPA, PDB, NetworkPolicy
 app/               sugang-live 소스 (과제 전부터 있던 앱)
-scripts/           bootstrap-kubectl, create-secret, deploy, install-addons, run-load, chaos-s1, backup-pitr-test, policy-check
+scripts/           bootstrap-kubectl, create-secret, deploy, install-addons, run-load, chaos-s1, backup-pitr-test, restore-drill, policy-check
 tests/k6/          round-spike.js (정각 몰림), steady.js (고정 요청률)
 policy/            Conftest 규칙 (Policy as Code)
 .github/workflows/ci.yml   fmt, validate, tflint, trivy, gitleaks, conftest
@@ -87,13 +89,17 @@ LB_IP="$(terraform -chdir=terraform/stack output -raw lb_ip)"
 DB="$(terraform -chdir=terraform/stack output -raw db_ip)"
 export CONTROL LOADGEN LB_IP DB
 RUN_ID="$(date +%H%M%S)"
-./scripts/run-load.sh "s2-${RUN_ID}-50vu" 50 EARLY=0 REFRESH=3
-./scripts/run-load.sh "s2-${RUN_ID}-500vu" 500 EARLY=0 REFRESH=3
+S2_FIXED=1 ./scripts/run-load.sh "s2-${RUN_ID}-50vu" 50
+S2_FIXED=1 ./scripts/run-load.sh "s2-${RUN_ID}-500vu" 500
 ./scripts/chaos-s1.sh pod
 ./scripts/backup-pitr-test.sh
 ```
 
 결과는 `evidence/k6`, `evidence/s1`, `evidence/backup`에 저장된다. 워커 불통 시험을 재현할 때는 `WORKER`에 대상 워커 IP를 지정해 내보낸 뒤 `./scripts/chaos-s1.sh node`를 실행한다.
+
+S2는 라운드 생성만 별도 k6 실행으로 준비한다. 계측 실행은 참가자마다 HTTP 요청 22건을 보내며, 50 VU와 500 VU에서 각각 1,100건과 11,000건인지 k6가 검증한다.
+
+새 DB와 앱 복구를 연습하려면 `mysql:8.0`과 `kangdaeun/sugang-live:0.2.0` 이미지를 받은 뒤 `./scripts/restore-drill.sh`를 실행한다. 리허설은 로컬 Docker와 더미 데이터에서 수행된다.
 
 **5. 정적 분석과 정책**
 ```bash
@@ -117,7 +123,7 @@ terraform -chdir=terraform/stack destroy -input=false
 - 공급자가 워커 IP를 노출하지 않아 Terraform이 알 길이 없다. LB 업스트림은 한 번 수동으로 입력해야 한다.
 - 부하 생성기 1 vCPU가 500 VU에서 65~79%까지 올라가서 500명 넘는 규모는 측정하지 못했다.
 - 백업은 DB VM 디스크에만 있고 다른 곳으로 복사하는 기능은 아직 만들지 않았다.
-- 500 VU 신청 p95가 시험마다 2.39~10.5 s 사이에서 흔들린다. 앱의 한 행 잠금이 병목인데 이번 범위에서는 해결하지 않았다.
+- 500 VU 신청 p95가 시험마다 1.68~10.5 s 사이에서 흔들린다. 앱의 한 행 잠금이 병목인데 이번 범위에서는 해결하지 않았다.
 
 ## 보안 안내
 저장소에는 API 키, 비밀번호, `tfvars`, `tfstate`, kubeconfig가 없다(`.gitignore`, Gitleaks 0건). 시험용 사용자는 생성된 이름을 쓴다. 자세한 내용은 `docs/security.md`에 정리했다.
