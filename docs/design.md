@@ -78,4 +78,4 @@ sequenceDiagram
 | 시크릿 | macOS Keychain, 환경변수 `TF_VAR_*`, K8s Secret은 stdin 파이프 | tfvars 파일 | 저장소와 채팅에 키가 남지 않는다. |
 
 ## 2.7 캐시 (결정과 근거)
-정각 몰림의 읽기는 `/battle`, `/play`, `/api/time`, `/status`가 대부분이지만 `/play`는 사용자 쿠키에 의존하고 `/status`와 `/api/time`은 서버 시각을 담은 `no-store` 응답이다. 이 서비스는 응답이 사용자와 시각에 묶여 있어 프록시 캐시로 얻는 이득이 작다. 읽기 600 req/s에서도 p95 7 ms라 읽기는 병목이 아니었다(`evidence/05`). 그래서 이번에는 Nginx `proxy_cache`를 도입하지 않았고, 병목이 쓰기 경로(좌석 한 행)에 있음을 측정으로 확인했다. 캐시는 읽기가 병목이 되는 시점에 정적 자원 경로부터 도입한다.
+정각 몰림의 읽기는 `/battle`, `/play`, `/api/time`, `/status`가 대부분이지만 `/play`는 사용자 쿠키에 의존하고 `/status`와 `/api/time`은 서버 시각을 담은 `no-store` 응답이다. 이 서비스는 응답이 사용자와 시각에 묶여 있어 프록시 캐시로 얻는 이득이 작다. 읽기 600 req/s에서도 p95 7 ms라 읽기는 병목이 아니었다(`evidence/05`). 그래서 이번에는 Nginx `proxy_cache`를 도입하지 않았다. 병목이 쓰기 경로(좌석 한 행)에 있음을 측정으로 확인했다. 캐시는 읽기가 병목이 되면 정적 자원 경로부터 도입한다.

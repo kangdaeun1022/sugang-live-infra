@@ -14,7 +14,7 @@
 | `templates/*.tftpl` | 세 VM의 cloud-init |
 | `terraform.tfvars.example` | 값을 채울 예시 (실제 `terraform.tfvars`는 `.gitignore`) |
 
-- 서비스 이름에 학번을 접두사로 붙이고(`name_prefix`), 같은 계정의 다른 자원과 섞이지 않게 한다.
+- 서비스 이름에 학번을 접두사로 붙여(`name_prefix`) 같은 계정의 다른 자원과 섞이지 않게 한다.
 - VM은 Shared Network에 직접 붙인다(W9 실습 방식). `expunge = true`로 삭제 때 쿼터를 즉시 돌려준다.
 - `terraform fmt -check`와 `validate`는 통과한다(`evidence/static/01-fmt-validate.txt`).
 
@@ -27,7 +27,7 @@
 | apply (재생성) | 22.0 s |
 | destroy (최종) | 2 m 16 s |
 
-콘솔 조작 없이 코드만으로 재생성된다. 재생성하면 IP가 바뀐다(10.0.11.30 → 10.0.10.27). 그래서 어떤 설정에도 VM IP를 박지 않고, 스크립트는 환경변수나 Terraform 출력에서 받는다.
+콘솔 조작 없이 코드만으로 재생성된다. 재생성하면 IP가 바뀐다(10.0.11.30 → 10.0.10.27). 그래서 어떤 설정에도 VM IP를 박지 않고 스크립트는 환경변수나 Terraform 출력에서 받는다.
 
 **전체 스택** (`terraform/stack`, `evidence/02-stack-apply.md`)
 | 단계 | 시간 |

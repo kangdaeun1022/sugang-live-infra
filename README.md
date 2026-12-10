@@ -2,10 +2,10 @@
 
 학번 32220018 · 단국대학교 컴퓨터공학과 · 개인 과제
 
-**한 줄 요약**: 수강신청 "정각 몰림"을 연습하는 웹 서비스(sugang-live)를 Terraform으로 만든 Kubernetes + Nginx LB + MySQL 구성에 올리고, 200~500명 몰림 부하, 장애 주입, 시점 복구를 직접 측정했다.
+수강신청 "정각 몰림"을 연습하는 웹 서비스(sugang-live)를 Terraform으로 만든 Kubernetes + Nginx LB + MySQL 구성에 올렸다. 그 위에서 200~500명 몰림 부하와 장애 주입, 시점 복구를 직접 측정했다.
 
 - 우선순위: **성능·확장 1위 / 가용성 2위** (근거: `docs/requirements.md`)
-- 앱은 과제 이전에 만든 기존 프로젝트다. 이번 과제의 산출물은 **인프라 설계, 구축, 측정, 시나리오 대응**이다. 외부 운영 서비스에는 부하를 주지 않았다.
+- 앱은 과제 이전에 만든 기존 프로젝트이고 이번 과제의 산출물은 인프라 설계·구축·측정과 시나리오 대응이다. 외부 운영 서비스에는 부하를 주지 않았다.
 - 보고서: `docs/REPORT.md` (PDF: `docs/REPORT.pdf`)
 - 공개 저장소: https://github.com/kangdaeun1022/sugang-live-infra
 
@@ -53,7 +53,7 @@ terraform init -input=false
 terraform plan -input=false
 terraform apply -input=false
 ```
-- CKS 클러스터가 워커 IP를 출력하지 않는다. 콘솔의 인스턴스 목록에서 워커 3대 IP를 `terraform.tfvars`의 `worker_ips`에 넣고 `terraform apply -replace=cloudstack_instance.lb -input=false`로 LB를 다시 만든다(22초).
+- CKS 클러스터는 워커 IP를 출력하지 않으니 콘솔의 인스턴스 목록에서 워커 3대 IP를 찾아 `terraform.tfvars`의 `worker_ips`에 넣은 뒤 `terraform apply -replace=cloudstack_instance.lb -input=false`로 LB를 다시 만든다(22초).
 
 **3. 앱 배포** (컨트롤 노드 IP는 콘솔에서 확인)
 ```bash
@@ -86,11 +86,11 @@ terraform -chdir=terraform/stack destroy -input=false
 ```
 
 ## 알려진 한계
-- 컨트롤 플레인, DB, LB가 각각 1대(SPOF). 이유와 복구 방법은 `docs/design.md` 2.5절.
-- 워커 IP를 Terraform이 알 수 없어 LB 업스트림 입력에 수동 단계가 한 번 있다(공급자가 노출하지 않음).
-- 부하 생성기 1 vCPU가 500 VU에서 65~79%라 500명 넘는 규모는 측정하지 못했다.
-- 백업이 DB VM 디스크에만 있다. 다른 곳으로 복사하는 것은 미구현.
-- 500 VU 신청 p95가 시험마다 2.9~10.5 s로 흔들린다. 병목은 앱의 한 행 잠금이고 이번 범위에서 해결하지 않았다.
+- 컨트롤 플레인, DB, LB가 각각 1대라서 SPOF다. 이렇게 둔 이유와 복구 방법은 `docs/design.md` 2.5절에 있다.
+- 공급자가 워커 IP를 노출하지 않아 Terraform이 알 길이 없다. LB 업스트림은 한 번 수동으로 입력해야 한다.
+- 부하 생성기 1 vCPU가 500 VU에서 65~79%까지 올라가서 500명 넘는 규모는 측정하지 못했다.
+- 백업은 DB VM 디스크에만 있고 다른 곳으로 복사하는 기능은 아직 만들지 않았다.
+- 500 VU 신청 p95가 시험마다 2.9~10.5 s 사이에서 흔들린다. 앱의 한 행 잠금이 병목인데 이번 범위에서는 해결하지 않았다.
 
 ## 보안 안내
-저장소에는 API 키, 비밀번호, `tfvars`, `tfstate`, kubeconfig가 없다(`.gitignore`, Gitleaks 0건). 시험용 사용자는 생성된 이름이다. 자세한 내용은 `docs/security.md`.
+저장소에는 API 키, 비밀번호, `tfvars`, `tfstate`, kubeconfig가 없다(`.gitignore`, Gitleaks 0건). 시험용 사용자는 생성된 이름을 쓴다. 자세한 내용은 `docs/security.md`에 정리했다.
