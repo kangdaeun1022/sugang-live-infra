@@ -19,6 +19,9 @@
 - `terraform fmt -check`와 `validate`는 통과한다(`evidence/static/01-fmt-validate.txt`).
 
 ## 3.2 생성·삭제·재생성 시간 (실측)
+
+![전체 재생성 단계별 소요 시간. CKS 클러스터가 apply 시간의 대부분이다.](../evidence/figures/fig-rebuild-time.png)
+
 **VM 1대 시험** (`terraform/smoke`, `evidence/01-smoke-cycle.md`)
 | 단계 | 시간 |
 |---|---|
@@ -36,6 +39,12 @@
 | LB 교체 (`-replace`) | 37.9 s, 이후 22 s |
 
 **전체 재생성 시험** (destroy 후 apply부터 서비스 응답까지): REBUILD_RESULT
+
+배포한 서비스가 응답하는 화면이다(`evidence/screens/`, 재생성 전 클러스터에서 찍었고 재생성 후에는 같은 경로에서 200 응답과 k6 시험으로 확인했다). 주소창과 IP는 담지 않았다.
+
+![재생성 후 서비스 첫 화면](../evidence/screens/service-home.png)
+
+![라운드 화면](../evidence/screens/service-battle.png)
 
 ## 3.3 재현성에 걸린 문제와 해결
 | 문제 | 원인 | 해결 |

@@ -166,6 +166,9 @@ sequenceDiagram
 - `terraform fmt -check`와 `validate`는 통과한다(`evidence/static/01-fmt-validate.txt`).
 
 ## 3.2 생성·삭제·재생성 시간 (실측)
+
+![전체 재생성 단계별 소요 시간. CKS 클러스터가 apply 시간의 대부분이다.](../evidence/figures/fig-rebuild-time.png)
+
 **VM 1대 시험** (`terraform/smoke`, `evidence/01-smoke-cycle.md`)
 | 단계 | 시간 |
 |---|---|
@@ -200,6 +203,12 @@ sequenceDiagram
 - 발견한 재현 공백: 새 CKS 컨트롤 노드에는 cloud 계정의 kubeconfig와 kubectl 경로가 없다. 이전엔 수동으로 했던 단계를 `scripts/bootstrap-kubectl.sh`로 코드화했다.
 - LB의 cloud-init 상태는 `error`였다. nginx 패키지 설치 직후 설정 전에 한 번 시작에 실패하지만, 설정 적용 뒤 nginx는 active로 서비스한다(이전 LB 교체 때와 같은 현상).
 
+배포한 서비스가 응답하는 화면이다(`evidence/screens/`, 재생성 전 클러스터에서 찍었고 재생성 후에는 같은 경로에서 200 응답과 k6 시험으로 확인했다). 주소창과 IP는 담지 않았다.
+
+![재생성 후 서비스 첫 화면](../evidence/screens/service-home.png)
+
+![라운드 화면](../evidence/screens/service-battle.png)
+
 ## 3.3 재현성에 걸린 문제와 해결
 | 문제 | 원인 | 해결 |
 |---|---|---|
@@ -231,6 +240,9 @@ sequenceDiagram
 오류 예산: 500명 한 라운드는 약 14,000 요청(실측)이므로 0.1%는 약 14건이다. 이 한도를 넘으면 해당 라운드는 SLO 위반이다.
 
 ## 4.2 부하 시험 결과 (`scripts/run-load.sh`, `tests/k6/round-spike.js`)
+
+![부하 시험별 p95 응답시간. 오류가 난 두 번(빨간색 6.3%, 45%)은 LB 연결 한도와 `max_fails` 설정 때문이었다.](../evidence/figures/fig-load-p95.png)
+
 | 시험 | VU | 요청 | 실패율 | 전체 p95 | 신청 p95 | SUCCESS | SLO |
 |---|---|---|---|---|---|---|---|
 | 기준선 | 200 | 6,609 | 0.00% | 435 ms | 699 ms | 63 | 충족 |
@@ -250,6 +262,8 @@ sequenceDiagram
 | 600 req/s | 0 / 36,001 | 7.1 ms |
 
 ## 4.3 장애 시험 (S1, `scenarios/S1-failure.md`)
+
+
 | 구성 | 시험 | 실패율 | 오류 지속 |
 |---|---|---|---|
 | 파드 1개 | 파드 삭제 | 16.34% | 약 31 s |
@@ -443,6 +457,9 @@ fmt/validate, plan read line by line, `kubectl get nodes`, pod logs, `ss -ltn` o
 | LB가 도달 불가 노드를 `proxy_next_upstream`으로 우회 | 기존 설정 | 노드 불통 시 다음 노드로 재시도 |
 
 ## 전후 수치
+
+![S1 오류율 비교](../evidence/figures/fig-s1-error.png)
+
 | 구성 | 시험 | 요청 | 실패 | 실패율 | 오류 지속 | 최대 지연 | 근거 |
 |---|---|---|---|---|---|---|---|
 | **개선 전** (파드 1개, PDB 없음) | 파드 삭제 | 26,986 | 4,412 | **16.34%** | 약 31 s | 2.4 s | `evidence/s1/before-1pod-*` |

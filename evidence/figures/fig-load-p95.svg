@@ -1,0 +1,51 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='980' height='420' viewBox='0 0 980 420' font-family='Apple SD Gothic Neo, Helvetica, sans-serif'>
+<rect width='980' height='420' fill='white'/>
+<text x='70' y='26' font-size='17' font-weight='bold'>부하 시험 p95 응답시간 (ms)</text>
+<text x='70' y='46' font-size='12' fill='#555'>빨간색: 오류율 1% 초과 / 파란색: 오류 0%  (원본: evidence/k6/*.json)</text>
+<line x1='70' y1='330.0' x2='960' y2='330.0' stroke='#e3e3e3'/>
+<text x='62' y='334.0' font-size='11' text-anchor='end' fill='#555'>0</text>
+<line x1='70' y1='262.5' x2='960' y2='262.5' stroke='#e3e3e3'/>
+<text x='62' y='266.5' font-size='11' text-anchor='end' fill='#555'>1,648</text>
+<line x1='70' y1='195.0' x2='960' y2='195.0' stroke='#e3e3e3'/>
+<text x='62' y='199.0' font-size='11' text-anchor='end' fill='#555'>3,296</text>
+<line x1='70' y1='127.5' x2='960' y2='127.5' stroke='#e3e3e3'/>
+<text x='62' y='131.5' font-size='11' text-anchor='end' fill='#555'>4,944</text>
+<line x1='70' y1='60.0' x2='960' y2='60.0' stroke='#e3e3e3'/>
+<text x='62' y='64.0' font-size='11' text-anchor='end' fill='#555'>6,593</text>
+<text x='14' y='195.0' font-size='11' fill='#555' transform='rotate(-90 14 195.0)' text-anchor='middle'>p95 (ms)</text>
+<rect x='96.69999999999999' y='301.98702799780364' width='73.74285714285713' height='28.01297200219638' fill='#2e7d9a'/>
+<text x='133.57142857142856' y='295.98702799780364' font-size='12' text-anchor='middle' font-weight='bold'>684</text>
+<text x='133.57142857142856' y='346' font-size='11' text-anchor='middle' fill='#2e7d9a'>오류 0.0%</text>
+<text x='133.57142857142856' y='364' font-size='11' text-anchor='middle'>200 VU</text>
+<text x='133.57142857142856' y='378' font-size='11' text-anchor='middle'>기준</text>
+<rect x='223.84285714285716' y='304.1166691441694' width='73.74285714285713' height='25.883330855830575' fill='#c0392b'/>
+<text x='260.7142857142857' y='298.1166691441694' font-size='12' text-anchor='middle' font-weight='bold'>632</text>
+<text x='260.7142857142857' y='346' font-size='11' text-anchor='middle' fill='#c0392b'>오류 6.3%</text>
+<text x='260.7142857142857' y='364' font-size='11' text-anchor='middle'>500 VU</text>
+<text x='260.7142857142857' y='378' font-size='11' text-anchor='middle'>처음</text>
+<rect x='350.98571428571427' y='250.38418483586292' width='73.74285714285713' height='79.61581516413709' fill='#2e7d9a'/>
+<text x='387.85714285714283' y='244.38418483586292' font-size='12' text-anchor='middle' font-weight='bold'>1,944</text>
+<text x='387.85714285714283' y='346' font-size='11' text-anchor='middle' fill='#2e7d9a'>오류 0.0%</text>
+<text x='387.85714285714283' y='364' font-size='11' text-anchor='middle'>500 VU</text>
+<text x='387.85714285714283' y='378' font-size='11' text-anchor='middle'>LB 한도 수정</text>
+<rect x='478.12857142857143' y='261.9333925911544' width='73.74285714285713' height='68.0666074088456' fill='#c0392b'/>
+<text x='515.0' y='255.93339259115442' font-size='12' text-anchor='middle' font-weight='bold'>1,662</text>
+<text x='515.0' y='346' font-size='11' text-anchor='middle' fill='#c0392b'>오류 45.0%</text>
+<text x='515.0' y='364' font-size='11' text-anchor='middle'>500 VU</text>
+<text x='515.0' y='378' font-size='11' text-anchor='middle'>풀 30</text>
+<rect x='605.2714285714285' y='101.18644067796609' width='73.74285714285713' height='228.8135593220339' fill='#2e7d9a'/>
+<text x='642.1428571428571' y='95.18644067796609' font-size='12' text-anchor='middle' font-weight='bold'>5,587</text>
+<text x='642.1428571428571' y='346' font-size='11' text-anchor='middle' fill='#2e7d9a'>오류 0.0%</text>
+<text x='642.1428571428571' y='364' font-size='11' text-anchor='middle'>풀 30</text>
+<text x='642.1428571428571' y='378' font-size='11' text-anchor='middle'>+LB 재수정</text>
+<rect x='732.4142857142856' y='133.37678569803387' width='73.74285714285713' height='196.62321430196613' fill='#2e7d9a'/>
+<text x='769.2857142857142' y='127.37678569803387' font-size='12' text-anchor='middle' font-weight='bold'>4,801</text>
+<text x='769.2857142857142' y='346' font-size='11' text-anchor='middle' fill='#2e7d9a'>오류 0.0%</text>
+<text x='769.2857142857142' y='364' font-size='11' text-anchor='middle'>파드 6개</text>
+<text x='769.2857142857142' y='378' font-size='11' text-anchor='middle'>미리 확장</text>
+<rect x='859.5571428571429' y='172.20178198177973' width='73.74285714285713' height='157.79821801822027' fill='#2e7d9a'/>
+<text x='896.4285714285716' y='166.20178198177973' font-size='12' text-anchor='middle' font-weight='bold'>3,853</text>
+<text x='896.4285714285716' y='346' font-size='11' text-anchor='middle' fill='#2e7d9a'>오류 0.0%</text>
+<text x='896.4285714285716' y='364' font-size='11' text-anchor='middle'>동시 신청</text>
+<text x='896.4285714285716' y='378' font-size='11' text-anchor='middle'>8개 제한</text>
+</svg>

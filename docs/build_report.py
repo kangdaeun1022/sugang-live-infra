@@ -80,7 +80,7 @@ def main() -> None:
         return
     with tempfile.TemporaryDirectory() as td:
         out = Path(td)
-        (out / "r.md").write_text(mermaid_to_html(report))
+        (out / "r.md").write_text(mermaid_to_html(report).replace("](../evidence/", f"]({ROOT}/evidence/"))
         (out / "head.html").write_text(MERMAID_HEAD)
         (out / "r.css").write_text(
             "body{font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;font-size:11pt;line-height:1.5;"

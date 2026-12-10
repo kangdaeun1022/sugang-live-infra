@@ -1,0 +1,28 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='700' height='420' viewBox='0 0 700 420' font-family='Apple SD Gothic Neo, Helvetica, sans-serif'>
+<rect width='700' height='420' fill='white'/>
+<text x='70' y='26' font-size='17' font-weight='bold'>S1 장애 시험 오류율 (%)</text>
+<text x='70' y='46' font-size='12' fill='#555'>150 req/s 180초 고정 부하, 45초에 장애 주입  (원본: evidence/s1/)</text>
+<line x1='70' y1='330.0' x2='680' y2='330.0' stroke='#e3e3e3'/>
+<text x='62' y='334.0' font-size='11' text-anchor='end' fill='#555'>0%</text>
+<line x1='70' y1='262.5' x2='680' y2='262.5' stroke='#e3e3e3'/>
+<text x='62' y='266.5' font-size='11' text-anchor='end' fill='#555'>5%</text>
+<line x1='70' y1='195.0' x2='680' y2='195.0' stroke='#e3e3e3'/>
+<text x='62' y='199.0' font-size='11' text-anchor='end' fill='#555'>10%</text>
+<line x1='70' y1='127.5' x2='680' y2='127.5' stroke='#e3e3e3'/>
+<text x='62' y='131.5' font-size='11' text-anchor='end' fill='#555'>15%</text>
+<line x1='70' y1='60.0' x2='680' y2='60.0' stroke='#e3e3e3'/>
+<text x='62' y='64.0' font-size='11' text-anchor='end' fill='#555'>20%</text>
+<text x='14' y='195.0' font-size='11' fill='#555' transform='rotate(-90 14 195.0)' text-anchor='middle'>오류율 (%)</text>
+<rect x='112.70000000000002' y='109.28555547320835' width='117.93333333333334' height='220.71444452679165' fill='#c0392b'/>
+<text x='171.66666666666669' y='103.28555547320835' font-size='12' text-anchor='middle' font-weight='bold'>16.349%</text>
+<text x='171.66666666666669' y='350' font-size='11' text-anchor='middle'>파드 삭제</text>
+<text x='171.66666666666669' y='364' font-size='11' text-anchor='middle'>개선 전 (1파드)</text>
+<rect x='316.0333333333333' y='330.0' width='117.93333333333334' height='1' fill='#2e7d9a'/>
+<text x='375.0' y='324.0' font-size='12' text-anchor='middle' font-weight='bold'>0%</text>
+<text x='375.0' y='350' font-size='11' text-anchor='middle'>파드 삭제</text>
+<text x='375.0' y='364' font-size='11' text-anchor='middle'>개선 후 (6파드+PDB)</text>
+<rect x='519.3666666666667' y='329.95000185178327' width='117.93333333333334' height='1' fill='#2e7d9a'/>
+<text x='578.3333333333334' y='323.95000185178327' font-size='12' text-anchor='middle' font-weight='bold'>0.004%</text>
+<text x='578.3333333333334' y='350' font-size='11' text-anchor='middle'>워커 노드 차단</text>
+<text x='578.3333333333334' y='364' font-size='11' text-anchor='middle'>개선 후</text>
+</svg>

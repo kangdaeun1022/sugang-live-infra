@@ -1,0 +1,36 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='800' height='420' viewBox='0 0 800 420' font-family='Apple SD Gothic Neo, Helvetica, sans-serif'>
+<rect width='800' height='420' fill='white'/>
+<text x='70' y='26' font-size='17' font-weight='bold'>전체 재생성 단계별 소요 시간 (초)</text>
+<text x='70' y='46' font-size='12' fill='#555'>destroy 1m24s + apply 4m53s + 애드온 35s  (원본: evidence/rebuild/)</text>
+<line x1='70' y1='330.0' x2='780' y2='330.0' stroke='#e3e3e3'/>
+<text x='62' y='334.0' font-size='11' text-anchor='end' fill='#555'>0s</text>
+<line x1='70' y1='262.5' x2='780' y2='262.5' stroke='#e3e3e3'/>
+<text x='62' y='266.5' font-size='11' text-anchor='end' fill='#555'>80s</text>
+<line x1='70' y1='195.0' x2='780' y2='195.0' stroke='#e3e3e3'/>
+<text x='62' y='199.0' font-size='11' text-anchor='end' fill='#555'>160s</text>
+<line x1='70' y1='127.5' x2='780' y2='127.5' stroke='#e3e3e3'/>
+<text x='62' y='131.5' font-size='11' text-anchor='end' fill='#555'>240s</text>
+<line x1='70' y1='60.0' x2='780' y2='60.0' stroke='#e3e3e3'/>
+<text x='62' y='64.0' font-size='11' text-anchor='end' fill='#555'>320s</text>
+<text x='14' y='195.0' font-size='11' fill='#555' transform='rotate(-90 14 195.0)' text-anchor='middle'>초</text>
+<rect x='99.82' y='259.07623991494154' width='82.36' height='70.92376008505849' fill='#8e8e93'/>
+<text x='141.0' y='253.07623991494154' font-size='12' text-anchor='middle' font-weight='bold'>84s</text>
+<text x='141.0' y='350' font-size='11' text-anchor='middle'>destroy</text>
+<text x='141.0' y='364' font-size='11' text-anchor='middle'>전체</text>
+<rect x='241.82' y='291.1607980486584' width='82.36' height='38.83920195134155' fill='#2e7d9a'/>
+<text x='283.0' y='285.1607980486584' font-size='12' text-anchor='middle' font-weight='bold'>46s</text>
+<text x='283.0' y='350' font-size='11' text-anchor='middle'>apply</text>
+<text x='283.0' y='364' font-size='11' text-anchor='middle'>VM 3대(병렬)</text>
+<rect x='383.82' y='101.18644067796609' width='82.36' height='228.8135593220339' fill='#2e7d9a'/>
+<text x='425.0' y='95.18644067796609' font-size='12' text-anchor='middle' font-weight='bold'>271s</text>
+<text x='425.0' y='350' font-size='11' text-anchor='middle'>apply</text>
+<text x='425.0' y='364' font-size='11' text-anchor='middle'>CKS 클러스터</text>
+<rect x='525.82' y='312.26905997873536' width='82.36' height='17.730940021264622' fill='#2e7d9a'/>
+<text x='567.0' y='306.26905997873536' font-size='12' text-anchor='middle' font-weight='bold'>21s</text>
+<text x='567.0' y='350' font-size='11' text-anchor='middle'>apply</text>
+<text x='567.0' y='364' font-size='11' text-anchor='middle'>LB(클러스터 뒤)</text>
+<rect x='667.82' y='300.4484332978923' width='82.36' height='29.551566702107703' fill='#d4a017'/>
+<text x='709.0' y='294.4484332978923' font-size='12' text-anchor='middle' font-weight='bold'>35s</text>
+<text x='709.0' y='350' font-size='11' text-anchor='middle'>metrics-server</text>
+<text x='709.0' y='364' font-size='11' text-anchor='middle'>설치</text>
+</svg>
