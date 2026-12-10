@@ -506,6 +506,7 @@ VPN에서 서비스 화면은 HTTP 200, LB의 관리 지표 경로는 HTTP 404�
 # 9. AI 활용
 
 ## 9.1 AI에게 준 지침
+- Written down in `CLAUDE.md` at the repository root, which the tool reads at the start of every session.
 - Specs first: course handout (grading rubric), W9-W14 lab PDFs, existing sugang-live docs.
 - Every Terraform change must pass `terraform fmt`, `validate`, then a human-read `plan` before `apply`.
 - apply / destroy / -replace are run by me, in my terminal. Secrets only via env vars and macOS Keychain, never pasted to the AI.
