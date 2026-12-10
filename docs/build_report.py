@@ -25,12 +25,12 @@ sugang-live(수강신청 정각 몰림 연습 서비스)를 Solid Cloud에 올�
 
 수강신청 연습 사이트는 정각 한 시점에 접속이 몰리는 서비스라 성능과 확장을 1순위, 가용성을 2순위로 놓았다. Terraform으로 Kubernetes 클러스터(4노드), Nginx 로드밸런서 VM, MySQL VM, 부하 생성기 VM을 만들고 앱을 배포했다. 앱은 과제 전에 만든 기존 프로젝트이고 이번 과제에서 새로 한 일은 인프라 설계, 구축, 측정, 시나리오 대응이다.
 
-500명이 정각에 몰리는 시험에서 처음 6.32%가 실패했다. 원인은 앱이 아니라 LB 연결 한도(768)였고, 한도를 올리자 실패가 0%가 됐다. 이때 전체 p95는 1.94초, 오픈 1초 구간 요청률은 1,509 req/s였다. 장애 시험(S1)에서는 파드가 1개일 때 파드 삭제로 31초 동안 요청 16.34%가 실패했고, 파드를 3개 이상 두고 PDB를 걸자 0%가 됐다. 워커 노드를 막아도 27,001건 중 1건만 실패했다. 바이너리 로그 시점 복구는 사고 시각의 행 수(951/3,295)와 정확히 맞았고 복구에 1.5초 걸렸다(데이터 71 KB 기준). 정적 분석은 Trivy K8s 14건을 2건으로 줄였고 Gitleaks와 TFLint는 0건이다.
+500명이 정각에 몰리는 시험에서 처음 6.32%가 실패했다. 원인은 LB 연결 한도(768)였고, 한도를 올리자 실패가 0%가 됐다. 이때 전체 p95는 1.94초, 오픈 1초 구간 요청률은 1,509 req/s였다. 장애 시험(S1)에서는 파드가 1개일 때 파드 삭제로 31초 동안 요청 16.34%가 실패했고, 파드를 3개 이상 두고 PDB를 걸자 0%가 됐다. 워커 노드를 막아도 27,001건 중 1건만 실패했다. 바이너리 로그 시점 복구는 사고 시각의 행 수(951/3,295)와 정확히 맞았고 복구에 1.5초 걸렸다(데이터 71 KB 기준). 정적 분석은 Trivy K8s 14건을 2건으로 줄였고 Gitleaks와 TFLint는 0건이다.
 
 못 푼 문제도 있다. 신청 쓰기가 좌석 한 행에 직렬화돼서 500명일 때 신청 p95가 시험마다 2.9~10.5초로 흔들렸고, 앱을 바꾸지 않고는 줄이지 못했다. 컨트롤 플레인, DB, LB는 단일 장애점으로 남겼다.
 """
 
-LIMITS = """# 9. 한계와 향후 과제
+LIMITS = """# 10. 한계와 향후 과제
 | 항목 | 상태 | 다음 단계 |
 |---|---|---|
 | 좌석 한 행 `UPDATE` 직렬화 | 미해결, 신청 p95 불안정 | 좌석 카운터를 Redis 등으로 분리하거나 접수 큐로 일괄 반영 (앱 변경 필요) |
@@ -54,17 +54,76 @@ MERMAID_HEAD = (
 )
 
 
+def slice_h2(text: str, start: str, end: str | None = None) -> str:
+    """Return the part of text from the heading line starting with `start` up to the next `## ` heading."""
+    a = text.index(start)
+    b = text.index("\n## ", a + 3) if end is None else text.index(end, a + 3)
+    return text[a:b].rstrip() + "\n"
+
+
+def retitle(block: str, new_title: str, demote: bool = False) -> str:
+    lines = block.split("\n")
+    lines[0] = new_title
+    body = "\n".join(lines)
+    if demote:  # scenario files: "## x" -> "### x"
+        body = re.sub(r"^## ", "### ", body, flags=re.M)
+    return body
+
+
+SLO_RESULT = """## 6.2 달성 결과
+| SLI | SLO | 결과 | 판정 |
+|---|---|---|---|
+| 가용성 | ≥ 99.9% | 200명 0.00% 실패. 500명은 처음 6.32%(LB 한도), 조치 뒤 0.00% | 조치 후 충족 |
+| 지연 (전체 p95) | < 2 s | 200명 389~684 ms. 500명은 한 번 1.94 s, 이후 3.9~5.6 s | 200명 충족, 500명 일관성 없음 |
+| 신청 정합성 | 초과 0건 | 정원 초과 신청 0건 (200명 63건, 500명 153건) | 충족 |
+| 복구 (파드와 노드 장애) | < 0.1% | 파드 삭제 0.00%, 워커 노드 차단 0.004% | 충족 |
+
+500명의 지연 SLO는 일관되게 지키지 못했다. 원인은 좌석 한 행에 걸리는 `UPDATE` 직렬화이고 앱을 바꾸지 않고는 풀지 못했다.
+"""
+
+
 def main() -> None:
-    parts = [TITLE]
-    for name in ["requirements", "design", "build", "operations", "security"]:
-        parts.append((DOCS / f"{name}.md").read_text())
+    req = (DOCS / "requirements.md").read_text()
+    des = (DOCS / "design.md").read_text()
+    bld = (DOCS / "build.md").read_text()
+    ops = (DOCS / "operations.md").read_text()
+    sec = (DOCS / "security.md").read_text()
+    biz = (DOCS / "business.md").read_text()
+    s1 = (ROOT / "scenarios" / "S1-failure.md").read_text()
+    s2 = (ROOT / "scenarios" / "S2-growth.md").read_text()
     ai = (ROOT / "ai-log.md").read_text()
-    parts.append("# 6. AI 활용\n" + re.sub(r"^# .*\n", "", ai, count=1, flags=re.M))
-    parts.append((DOCS / "business.md").read_text())
-    s1 = (ROOT / "scenarios" / "S1-failure.md").read_text().replace("# S1.", "## S1.", 1)
-    s2 = (ROOT / "scenarios" / "S2-growth.md").read_text().replace("# S2.", "## S2.", 1)
-    parts.append("# 8. 시나리오 대응\n\n" + s1 + "\n\n" + s2)
-    parts.append(LIMITS)
+    ai = re.sub(r"^# .*\n", "", ai, count=1, flags=re.M)
+    for en, ko in [("Working rules given to the AI", "9.1 AI에게 준 지침"), ("What the AI did", "9.2 AI가 한 일"),
+                   ("Where the AI was wrong (and how I caught it)", "9.3 AI의 실수와 발견 방법"),
+                   ("How I checked AI output", "9.4 결과 검증 방법")]:
+        ai = ai.replace("## " + en, "## " + ko)
+
+    ch4 = ("# 4. 부하 시험\n\n모든 수치의 원본은 `evidence/` 아래 파일이다.\n\n"
+           + retitle(slice_h2(ops, "## 4.2 부하 시험 결과"), "## 4.1 기준선과 500명 시험") + "\n"
+           + retitle(s2.split("\n", 1)[1].lstrip("\n"), "## 4.2 시나리오 S2 (성장: 200명에서 500명)", demote=True).replace("\n## 4.2 시나리오", "## 4.2 시나리오", 1)
+           if False else "")
+    s2_body = "\n".join(s2.split("\n")[1:]).strip("\n")
+    s1_body = "\n".join(s1.split("\n")[1:]).strip("\n")
+    s2_body = re.sub(r"^## ", "### ", s2_body, flags=re.M)
+    s1_body = re.sub(r"^## ", "### ", s1_body, flags=re.M)
+    ch4 = ("# 4. 부하 시험\n\n모든 수치의 원본은 `evidence/` 아래 파일이다.\n\n"
+           + retitle(slice_h2(ops, "## 4.2 부하 시험 결과"), "## 4.1 기준선과 500명 시험") + "\n"
+           + "## 4.2 시나리오 S2: 성장 (200명에서 500명)\n\n" + s2_body + "\n")
+    ch5 = ("# 5. 장애 시험\n\n"
+           + retitle(slice_h2(ops, "## 4.3 장애 시험"), "## 5.1 결과 요약") + "\n"
+           + "## 5.2 시나리오 S1: 장애 (파드와 워커 노드 상실)\n\n" + s1_body + "\n\n"
+           + retitle(slice_h2(ops, "## 4.4 백업과 복구"), "## 5.3 백업과 시점 복구") + "\n")
+    ch6 = ("# 6. 목표 달성 여부\n\n" + retitle(slice_h2(ops, "## 4.1 SLI/SLO"), "## 6.1 SLI/SLO 정의") + "\n" + SLO_RESULT + "\n"
+           + retitle(ops[ops.index("## 4.6 모니터링"):].rstrip() + "\n", "## 6.3 모니터링") + "\n")
+    cost = retitle(slice_h2(ops, "## 4.5 비용"), "## 8.3 비용 계산")
+    ch8 = ("# 8. 비용과 확장\n\n"
+           + retitle(slice_h2(biz, "## 7.1"), "## 8.1 문제 정의와 차별점") + "\n"
+           + retitle(slice_h2(biz, "## 7.2"), "## 8.2 상용화 시나리오") + "\n"
+           + cost + "\n"
+           + retitle(slice_h2(biz, "## 7.3"), "## 8.4 운영 구성별 월 비용").replace("`docs/operations.md` 4.5절", "8.3절") + "\n"
+           + retitle(biz[biz.index("## 7.4"):biz.index("## 7.5")].rstrip() + "\n", "## 8.5 확장 로드맵과 위험") + "\n")
+    ch9 = "# 9. AI 활용\n" + ai
+    parts = [TITLE, req, des, bld, ch4, ch5, ch6, sec, ch8, ch9, LIMITS]
     report = "\n\n".join(parts)
     rebuild = DOCS / "rebuild_result.txt"
     report = report.replace("REBUILD_RESULT", rebuild.read_text().strip() if rebuild.exists() else "아직 실측하지 않았다. 부분 재생성은 위 표에 실측했다(VM 1대 22 s, LB 교체 22 s, 클러스터 포함 전체 apply 4 m 53 s). destroy부터 서비스 응답까지의 전 구간 시간은 미측정이다.")

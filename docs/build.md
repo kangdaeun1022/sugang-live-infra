@@ -1,6 +1,6 @@
-# 3. 구축과 재현성 (Terraform)
+# 3. 구축과 재현
 
-## 3.1 코드 구성
+## 3.1 Terraform 구성
 | 파일 | 역할 |
 |---|---|
 | `terraform/stack/provider.tf` | `cloudstack/cloudstack ~> 0.5.0`, API 주소와 키는 변수 |
@@ -18,7 +18,7 @@
 - VM은 Shared Network에 직접 붙인다(W9 실습 방식). `expunge = true`로 삭제 때 쿼터를 즉시 돌려준다.
 - `terraform fmt -check`와 `validate`는 통과한다(`evidence/static/01-fmt-validate.txt`).
 
-## 3.2 생성·삭제·재생성 시간 (실측)
+## 3.2 재생성 시간
 
 ![전체 재생성 단계별 소요 시간. CKS 클러스터가 apply 시간의 대부분이다.](../evidence/figures/fig-rebuild-time.png)
 
@@ -46,7 +46,7 @@ VM 1대 시험 (`terraform/smoke`, `evidence/01-smoke-cycle.md`)
 
 ![라운드 화면](../evidence/screens/service-battle.png)
 
-## 3.3 재현성에 걸린 문제와 해결
+## 3.3 재현 중 막힌 문제
 | 문제 | 원인 | 해결 |
 |---|---|---|
 | 계획이 DB 교체를 요구 (`root_disk_size 30→20`) | 코드는 30, 플랫폼 값은 20 | 코드를 20으로 맞춤 |
@@ -58,5 +58,5 @@ VM 1대 시험 (`terraform/smoke`, `evidence/01-smoke-cycle.md`)
 
 각 문제는 `ai-log.md`의 AI 실수 기록과 연결된다.
 
-## 3.4 비밀 처리
+## 3.4 비밀 관리
 키와 비밀번호는 Keychain에서 환경변수로만 전달한다. Terraform 상태 파일에는 값이 남을 수 있어 `*.tfstate`를 `.gitignore`에 두고 제출물에서 제외한다. 앱 비밀(DB 비밀번호, 쿠키 서명 키)은 K8s Secret으로 만들고 저장소에 두지 않는다(`scripts/create-secret.sh`).

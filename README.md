@@ -1,11 +1,11 @@
 # 인프라 설계 및 구축 최종 과제: sugang-live on Solid Cloud
 
-학번 32220018 · 단국대학교 컴퓨터공학과 · 개인 과제
+학번 32220018, 단국대학교 컴퓨터공학과, 개인 과제
 
 수강신청 "정각 몰림"을 연습하는 웹 서비스(sugang-live)를 Terraform으로 만든 Kubernetes + Nginx LB + MySQL 구성에 올렸다. 그 위에서 200~500명 몰림 부하와 장애 주입, 시점 복구를 직접 측정했다.
 
-- 우선순위: **성능·확장 1위 / 가용성 2위** (근거: `docs/requirements.md`)
-- 앱은 과제 이전에 만든 기존 프로젝트이고 이번 과제의 산출물은 인프라 설계·구축·측정과 시나리오 대응이다. 외부 운영 서비스에는 부하를 주지 않았다.
+- 우선순위: **성능과 확장 1위 / 가용성 2위** (근거: `docs/requirements.md`)
+- 앱은 과제 이전에 만든 기존 프로젝트이고 이번 과제의 산출물은 인프라 설계, 구축, 측정과 시나리오 대응이다. 외부 운영 서비스에는 부하를 주지 않았다.
 - 보고서: `docs/REPORT.md` (PDF: `docs/REPORT.pdf`)
 - 공개 저장소: https://github.com/kangdaeun1022/sugang-live-infra
 
@@ -23,7 +23,7 @@
 ## 저장소 구조
 ```
 terraform/stack/   전체 스택 (K8s 클러스터, DB VM, LB VM, 부하 생성기 VM)
-terraform/smoke/   VM 1대로 하는 생성·삭제·재생성 시험
+terraform/smoke/   VM 1대로 하는 생성, 삭제, 재생성 시험
 k8s/app.yaml       Deployment, Service, HPA, PDB, NetworkPolicy
 app/               sugang-live 소스 (과제 전부터 있던 앱)
 scripts/           bootstrap-kubectl, create-secret, deploy, install-addons, run-load, chaos-s1, backup-pitr-test, policy-check
