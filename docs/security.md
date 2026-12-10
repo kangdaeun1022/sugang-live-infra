@@ -48,4 +48,4 @@ VPN에서 서비스 화면은 HTTP 200, LB의 관리 지표 경로는 HTTP 404�
 | Shared Network | 학생 전원이 같은 L2/L3에 있다. 격리를 직접 만들 수 없다. | ufw, SSH 키 전용, NetworkPolicy, MySQL 계정 대역 제한. 단 LB의 80번 포트는 같은 네트워크 모두에 열려 있다. |
 | `--kubelet-insecure-tls` | metrics-server가 kubelet 인증서를 검증하지 않는다. 실습 클러스터의 자체 서명 인증서 때문이다(W12 실습서와 같은 옵션). | 실습 환경 한정. 상용은 인증서를 올바르게 구성. |
 | 평문 HTTP | TLS 없이 80번 포트만 쓴다. 쿠키 `Secure` 플래그를 끈 상태다(`APP_COOKIE_SECURE=false`). | 폐쇄망(VPN) 한정. 상용은 TLS 종단과 `Secure` 쿠키. |
-| 백업 위치 | 덤프와 binlog가 DB VM 디스크에 있다. | 5.3절의 개선안(다른 곳으로 복사). |
+| 백업 위치 | 덤프와 binlog가 DB VM 디스크에 있고, 시험 때만 부하 생성기 VM에 복사한다. | 5.3절. 상시 복사 예약은 향후 과제. |

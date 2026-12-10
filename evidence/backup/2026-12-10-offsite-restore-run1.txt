@@ -1,0 +1,44 @@
+== 0. preparation (not timed)
+Plan: 1 to add, 0 to change, 0 to destroy.
+source DB 10.0.10.27, off-site copy on 10.0.10.74, app image kangdaeun/sugang-live:0.2.0, sync every 15s, 50 VU write load
+== 1. full dump to the load generator VM
+dump + first binlog copy seconds: 1.7
+778 binlog.000001
+180 binlog.000002
+404 binlog.000003
+180 binlog.000004
+760616 binlog.000005
+157 binlog.000006
+174 binlog.index
+32927 full.sql.gz
+8647e4f5f6733534849c275c432250cc9938acb8ae0008dbf2d34d62d587346d  /var/backups/sgl-offsite/full.sql.gz
+== 2. write load while binlogs sync every 15s
+    http_req_failed................: 0.00%  0 out of 1159
+saved evidence/k6/2026-12-10-offsite-writes.json and .cpu.txt, .db-vmstat.txt, .loadgen-vmstat.txt
+== 3. outage: record the truth, then stop MySQL on the DB VM
+rows at outage (application / participant): 459 / 1458
+outage time (DB VM clock, epoch): 1796903595
+== 4. recovery VM from the off-site copy only (source DB is down)
+terraform apply seconds: 21.9  (recovery VM 10.0.13.85)
+active
+active
+image-present
+ssh and cloud-init ready after (from outage) seconds: 142.5
+off-site copy transferred seconds: 1.2
+== 5. restore dump + binlog, start the app
+binlog start: binlog.000005 760572
+LAST_EVENT_EPOCH=1796903515
+RESTORED_APP=441
+RESTORED_PART=1458
+restore seconds: 5.2
+== 6. wait for the restored app
+restored app /battle HTTP 200
+== result
+RTO (outage to restored app HTTP 200, VM creation included): 156.8 s
+RPO (outage to last commit in the off-site copy): 80.0 s
+rows at outage / restored (application): 459 / 441  lost 18
+rows at outage / restored (participant): 1458 / 1458  lost 0
+== cleanup: destroy the recovery VM
+
+Destroy complete! Resources: 1 destroyed.
+source MySQL restarted by the exit trap

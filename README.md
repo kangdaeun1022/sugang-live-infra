@@ -17,7 +17,8 @@
 | 조치 전 500명 | 실패 6.32% (LB 연결 한도) | `evidence/04-load-baseline.md` |
 | S1 파드 삭제 (개선 전 → 후) | 실패 16.34% (31초) → 0.00% | `scenarios/S1-failure.md` |
 | S1 워커 노드 불통 | 27,001건 중 1건 실패 (0.004%) | `evidence/s1/` |
-| 시점 복구 (PITR) | 같은 VM에서 71.5 KB 덤프·binlog 재생 1.5 s, 두 테이블 행 수 일치. Solid Cloud VM 상실 시 RTO·RPO 미측정 | `evidence/backup/` |
+| 시점 복구 (PITR) | 같은 VM에서 71.5 KB 덤프·binlog 재생 1.5 s, 두 테이블 행 수 일치 | `evidence/backup/` |
+| 외부 백업과 복구 VM (Solid Cloud) | MySQL 중지 후 부하 생성기의 복사본만으로 임시 VM에 복구. 장애부터 앱 응답 138.4 s와 156.8 s, 마지막 동기화 후 6 s, 신청 18건 유실 | `evidence/backup/2026-12-10-offsite-restore-run1.txt`, `-run2.txt`, `-analysis.txt` |
 | 새 DB·앱 복구 리허설 | 로컬 더미 데이터 기준 정상 응답 21.23초, 백업 시점 차이 2.58초, 백업 이후 쓰기 1건 유실 | `evidence/backup/2026-12-10-external-restore.txt` |
 | 비교 운영 비용 | AWS Lightsail 공식 월 정가 기준 VM 6대 $132/월 | `docs/operations.md` 4.5절 |
 | 정적 분석 | Trivy K8s 14건 → 2건, Gitleaks 0건, TFLint 0건 | `evidence/static/` |
@@ -124,7 +125,7 @@ terraform -chdir=terraform/stack destroy -input=false
 - 컨트롤 플레인, DB, LB가 각각 1대라서 SPOF다. 이렇게 둔 이유와 복구 방법은 `docs/design.md` 2.5절에 있다.
 - 공급자가 워커 IP를 노출하지 않아 Terraform이 알 길이 없다. LB 업스트림은 한 번 수동으로 입력해야 한다.
 - 부하 생성기 1 vCPU가 500 VU에서 65~79%까지 올라가서 500명 넘는 규모는 측정하지 못했다.
-- 백업은 DB VM 디스크에만 있고 다른 곳으로 복사하는 기능은 아직 만들지 않았다.
+- 외부 백업 복사는 시험 스크립트로만 하고 상시 예약 작업은 만들지 않았다.
 - 500 VU 신청 p95가 시험마다 1.68~10.5 s 사이에서 흔들린다. 앱의 한 행 잠금이 병목인데 이번 범위에서는 해결하지 않았다.
 
 ## 보안 안내

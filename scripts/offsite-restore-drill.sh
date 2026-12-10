@@ -6,10 +6,11 @@
 #      a temporary VM is created (terraform/restore), dump + binlog are restored, the app is started,
 #      and the script waits for HTTP 200.
 # RTO = outage to first HTTP 200 from the restored app (VM creation included).
-# RPO = outage to the last commit present in the off-site copy.
+# RPO = outage minus the start of the last off-site sync (age of the copy). "Last commit in the copy" is printed too, but it
+# also counts idle time before the outage, so it is not the loss window.
 # Needs TF_VAR_api_key and TF_VAR_secret_key in the environment (macOS Keychain, see README). No DB password is needed:
 # the source DB is read through root socket auth, the recovery DB gets a random throwaway password over ssh stdin.
-# usage: scripts/offsite-restore-drill.sh        Output: evidence/backup/<date>-offsite-restore.txt
+# usage: scripts/offsite-restore-drill.sh        Output: evidence/backup/<date-time>-offsite-restore.txt
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,13 +22,13 @@ DB="${DB:-$(tfout db_ip)}"
 LOADGEN="${LOADGEN:-$(tfout loadgen_ip)}"
 [ -n "$DB" ] && [ -n "$LOADGEN" ] || { echo "DB and LOADGEN addresses not found; export DB and LOADGEN." >&2; exit 1; }
 VUS="${VUS:-50}"
-SYNC_EVERY="${SYNC_EVERY:-15}"
+SYNC_EVERY="${SYNC_EVERY:-5}"
 APP_IMAGE="${APP_IMAGE:-kangdaeun/sugang-live:0.2.0}"
 SSHO=(-o BatchMode=yes -o LogLevel=ERROR -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10)
 BACKUP_DIR=/var/backups/sgl-offsite
 
 mkdir -p evidence/backup
-OUT="evidence/backup/$(date +%F)-offsite-restore.txt"
+OUT="evidence/backup/$(date +%F-%H%M)-offsite-restore.txt"
 exec > >(tee "$OUT") 2>&1
 
 work="$(mktemp -d)"
@@ -64,7 +65,11 @@ lgssh "sudo ls -l $BACKUP_DIR | awk 'NR>1{print \$5, \$9}'; sudo sha256sum $BACK
 
 echo "== 2. write load while binlogs sync every ${SYNC_EVERY}s"
 stopfile="$work/stop"
-( while [ ! -e "$stopfile" ]; do sync_binlogs || echo "sync failed" >&2; sleep "$SYNC_EVERY"; done ) &
+( while [ ! -e "$stopfile" ]; do
+    s0=$(date +%s)
+    if sync_binlogs; then echo "sync ok: started $s0, took $(( $(date +%s) - s0 )) s" >> "$work/syncs.txt"; else echo "sync failed" >&2; fi
+    sleep "$SYNC_EVERY"
+  done ) &
 loop=$!
 ./scripts/run-load.sh offsite-writes "$VUS" 2>&1 | grep -E "http_req_failed|saved" || true
 touch "$stopfile"
@@ -79,6 +84,7 @@ sudo systemctl stop mysql')"
 read -r src_app src_part t_fail <<< "$snapshot"
 t0=$(now)
 echo "rows at outage (application / participant): $src_app / $src_part"
+echo "syncs during the load: $(wc -l < "$work/syncs.txt" | tr -d ' '); last three:"; tail -3 "$work/syncs.txt"
 echo "outage time (DB VM clock, epoch): $t_fail"
 
 echo "== 4. recovery VM from the off-site copy only (source DB is down)"
@@ -145,12 +151,15 @@ res_app="$(grep '^RESTORED_APP=' "$work/restore.txt" | cut -d= -f2)"
 res_part="$(grep '^RESTORED_PART=' "$work/restore.txt" | cut -d= -f2)"
 
 echo "== result"
-python3 - "$t0" "$t_ok" "$t_fail" "$last_event" "$src_app" "$src_part" "$res_app" "$res_part" <<'PY'
+last_sync="$(tail -1 "$work/syncs.txt" | sed -E 's/.*started ([0-9]+),.*/\1/')"
+python3 - "$t0" "$t_ok" "$t_fail" "$last_event" "$src_app" "$src_part" "$res_app" "$res_part" "$last_sync" <<'PY'
 import sys
 t0, t_ok, t_fail, last = map(float, sys.argv[1:5])
 sa, sp, ra, rp = map(int, sys.argv[5:9])
+last_sync = float(sys.argv[9])
 print(f"RTO (outage to restored app HTTP 200, VM creation included): {t_ok - t0:.1f} s")
-print(f"RPO (outage to last commit in the off-site copy): {t_fail - last:.1f} s")
+print(f"RPO (outage minus start of the last off-site sync): {t_fail - last_sync:.1f} s")
+print(f"last commit in the copy was {t_fail - last:.1f} s before the outage (includes idle time)")
 print(f"rows at outage / restored (application): {sa} / {ra}  lost {sa - ra}")
 print(f"rows at outage / restored (participant): {sp} / {rp}  lost {sp - rp}")
 PY

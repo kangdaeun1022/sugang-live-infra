@@ -1,0 +1,55 @@
+== 0. preparation (not timed)
+Plan: 1 to add, 0 to change, 0 to destroy.
+source DB 10.0.10.27, off-site copy on 10.0.10.74, app image kangdaeun/sugang-live:0.2.0, sync every 5s, 50 VU write load
+== 1. full dump to the load generator VM
+dump + first binlog copy seconds: 1.6
+778 binlog.000001
+180 binlog.000002
+404 binlog.000003
+180 binlog.000004
+760616 binlog.000005
+201 binlog.000006
+20061 binlog.000007
+201 binlog.000008
+201 binlog.000009
+201 binlog.000010
+10155 binlog.000011
+201 binlog.000012
+157 binlog.000013
+377 binlog.index
+33985 full.sql.gz
+17284bcec1a853ac33da1e11b2315cb66c490a3081070dc6f929754c63b21f60  /var/backups/sgl-offsite/full.sql.gz
+== 2. write load while binlogs sync every 5s
+    http_req_failed................: 0.00%  0 out of 1309
+saved evidence/k6/2026-12-10-offsite-writes.json and .cpu.txt, .db-vmstat.txt, .loadgen-vmstat.txt
+== 3. outage: record the truth, then stop MySQL on the DB VM
+rows at outage (application / participant): 477 / 1509
+syncs during the load: 15; last three:
+sync ok: started 1796905728, took 0 s
+sync ok: started 1796905733, took 1 s
+sync ok: started 1796905739, took 1 s
+outage time (DB VM clock, epoch): 1796905745
+== 4. recovery VM from the off-site copy only (source DB is down)
+terraform apply seconds: 22.1  (recovery VM 10.0.12.188)
+active
+active
+image-present
+ssh and cloud-init ready after (from outage) seconds: 126.4
+off-site copy transferred seconds: 1.1
+== 5. restore dump + binlog, start the app
+binlog start: binlog.000012 157
+LAST_EVENT_EPOCH=1796905663
+RESTORED_APP=459
+RESTORED_PART=1509
+restore seconds: 5.2
+== 6. wait for the restored app
+restored app /battle HTTP 200
+== result
+RTO (outage to restored app HTTP 200, VM creation included): 138.4 s
+RPO (outage to last commit in the off-site copy): 82.0 s
+rows at outage / restored (application): 477 / 459  lost 18
+rows at outage / restored (participant): 1509 / 1509  lost 0
+== cleanup: destroy the recovery VM
+
+Destroy complete! Resources: 1 destroyed.
+source MySQL restarted by the exit trap
