@@ -8,7 +8,7 @@ sugang-live(수강신청 정각 몰림 연습 서비스)를 Solid Cloud에 올�
 
 수강신청 연습 사이트는 정각 한 시점에 접속이 몰리는 서비스라 성능과 확장을 1순위, 가용성을 2순위로 놓았다. Terraform으로 Kubernetes 클러스터(4노드), Nginx 로드밸런서 VM, MySQL VM, 부하 생성기 VM을 만들고 앱을 배포했다. 앱은 과제 전에 만든 기존 프로젝트이고 이번 과제에서 새로 한 일은 인프라 설계, 구축, 측정, 시나리오 대응이다.
 
-500명이 정각에 몰리는 시험에서 처음 6.32%가 실패했다. 원인은 LB 연결 한도(768)였고, 한도를 올리자 실패가 0%가 됐다. 이때 전체 p95는 1.94초, 오픈 1초 구간 요청률은 1,509 req/s였다. S2 최종 계측에서는 50 VU에서 500 VU로 늘리자 전체 HTTP 요청이 1,100건에서 11,000건으로 정확히 10배가 됐다. 실패는 0건과 0건, 500 VU 전체 p95는 907 ms였다. 장애 시험(S1)에서는 파드가 1개일 때 파드 삭제로 31초 동안 요청 16.34%가 실패했고, 파드를 3개 이상 두고 PDB를 걸자 0%가 됐다. 워커 노드를 막아도 27,001건 중 1건만 실패했다. 같은 DB VM에서 71.5KB 덤프와 binlog를 재생하는 데 1.5초가 걸렸다. 비교한 두 테이블의 행 수(951/3,295)는 사고 시점과 같았다. Solid Cloud에서는 덤프와 binlog를 부하 생성기 VM에 복사해 두고 DB의 MySQL을 멈춘 뒤, 그 복사본만으로 임시 VM에 DB와 앱을 복구했다. 장애부터 앱 응답까지 138.4초와 156.8초가 걸렸고, 두 번 모두 마지막 동기화 이후에 쓴 신청 18건을 잃었다. 마지막 동기화에서 장애까지는 6초였다. 정적 분석은 Trivy K8s 14건을 2건으로 줄였고 Gitleaks와 TFLint는 0건이다.
+500명이 정각에 몰리는 시험에서 처음 6.32%가 실패했다. 원인은 LB 연결 한도(768)였고, 한도를 올리자 실패가 0%가 됐다. 이때 전체 p95는 1.94초, 오픈 1초 구간 요청률은 1,509 req/s였다. S2 최종 계측에서는 50 VU에서 500 VU로 늘리자 전체 HTTP 요청이 1,100건에서 11,000건으로 정확히 10배가 됐다. 실패는 0건과 0건, 500 VU 전체 p95는 907 ms였다. 정적 파일은 LB에서 캐시해서 같은 요청 24,001건 중 12건만 앱 파드에 닿았고, 파드 CPU 합계는 평균 701m에서 16m로 줄었다. 장애 시험(S1)에서는 파드가 1개일 때 파드 삭제로 31초 동안 요청 16.34%가 실패했고, 파드를 3개 이상 두고 PDB를 걸자 0%가 됐다. 워커 노드를 막아도 27,001건 중 1건만 실패했다. 같은 DB VM에서 71.5KB 덤프와 binlog를 재생하는 데 1.5초가 걸렸다. 비교한 두 테이블의 행 수(951/3,295)는 사고 시점과 같았다. Solid Cloud에서는 덤프와 binlog를 부하 생성기 VM에 복사해 두고 DB의 MySQL을 멈춘 뒤, 그 복사본만으로 임시 VM에 DB와 앱을 복구했다. 장애부터 앱 응답까지 138.4초와 156.8초가 걸렸고, 두 번 모두 마지막 동기화 이후에 쓴 신청 18건을 잃었다. 마지막 동기화에서 장애까지는 6초였다. 정적 분석은 Trivy K8s 14건을 2건으로 줄였고 Gitleaks와 TFLint는 0건이다.
 
 남은 문제는 신청 쓰기다. 신청 쓰기가 좌석 한 행에 직렬화돼서 500명일 때 신청 p95가 시험마다 1.68~10.5초로 흔들렸고, 앱을 바꾸지 않고는 줄이지 못했다. 컨트롤 플레인, DB, LB는 단일 장애점으로 남겼다.
 
@@ -111,8 +111,31 @@ sugang-live(수강신청 정각 몰림 연습 서비스)를 Solid Cloud에 올�
 | 이미지 | 호스트에서 jar 빌드 후 런타임 이미지만 | 이미지 안에서 Gradle 빌드 | 빌드 시간 단축과 최종 이미지 최소화. |
 | 시크릿 | macOS Keychain, 환경변수 `TF_VAR_*`, K8s Secret은 stdin 파이프 | tfvars 파일 | 저장소와 명령 예시에서 비밀 값을 직접 다루지 않도록 했다. |
 
-## 2.7 캐시 판단
-정각 몰림의 읽기는 `/battle`, `/play`, `/api/time`, `/status`가 대부분이지만 `/play`는 사용자 쿠키에 의존하고 `/status`와 `/api/time`은 서버 시각을 담은 `no-store` 응답이다. 이 서비스는 응답이 사용자와 시각에 묶여 있어 프록시 캐시로 얻는 이득이 작다. 읽기 600 req/s에서도 p95 7 ms라 읽기는 병목이 아니었다(`evidence/05`). 그래서 이번에는 Nginx `proxy_cache`를 도입하지 않았다. 병목이 쓰기 경로(좌석 한 행)에 있음을 측정으로 확인했다. 캐시는 읽기가 병목이 되면 정적 자원 경로부터 도입한다.
+## 2.7 캐시
+
+정각 몰림의 읽기 중 `/play`는 사용자 쿠키에 의존하고 `/status`와 `/api/time`은 서버 시각을 담은 `no-store` 응답이라 캐시하지 않는다. 모든 사용자에게 같은 응답을 주는 것은 정적 파일(css, js, 이미지)뿐이라 이것만 LB의 Nginx `proxy_cache`로 캐시했다. 설정은 `terraform/stack/templates/lb.cloud-init.tftpl`에 있다.
+
+- 유효 시간은 10분이다. 앱이 `Cache-Control`을 보내지 않아 LB에서 지정했다. 앱을 다시 배포해 정적 파일이 바뀌면 최대 10분 동안 이전 파일이 나갈 수 있다.
+- `proxy_cache_lock`은 같은 파일의 동시 miss를 앱 파드로 가는 요청 1건으로 합친다. 정각에 같은 파일 요청이 한꺼번에 오는 상황을 겨냥했다.
+- `proxy_cache_use_stale`은 앱 파드가 오류를 내거나 갱신 중일 때도 캐시된 복사본으로 응답한다.
+- 응답 헤더 `X-Cache-Status`와 LB 로그의 `cache=`로 HIT와 MISS를 확인한다. `/actuator`는 캐시 규칙보다 먼저 막히도록 `^~`로 우선순위를 줬다.
+
+같은 스크립트(`tests/k6/static.js`, 초당 400건, 60초, 정적 파일 13종)를 LB 교체 전후에 한 번씩 돌렸다. 교체는 `terraform apply -replace=cloudstack_instance.lb`로 했다.
+
+| 지표 | 캐시 없음 | 캐시 있음 |
+|---|---:|---:|
+| 요청 / 실패 | 24,001 / 0 | 24,001 / 0 |
+| 앱 파드까지 간 요청 | 24,001 | 12 |
+| 캐시 HIT / MISS | 해당 없음 | 23,989 / 12 (HIT 99.95%) |
+| 전체 p95 / 평균 | 8.0 ms / 5.1 ms | 4.2 ms / 2.1 ms |
+| 앱 파드 CPU 합계 (5초 간격 14회, 평균 / 최대) | 701m / 2,303m | 16m / 18m |
+| 앱 파드 수 | 3~5 (HPA가 늘림) | 3 |
+
+캐시가 없을 때는 요청 전부가 앱 파드에 닿았고 HPA가 파드를 5개까지 늘렸다. 캐시가 있을 때는 파일마다 처음 한 번만 파드에 닿았다. 지연 개선은 크지 않고(8.0 ms에서 4.2 ms) 효과는 파드 CPU와 파드 수에 크게 나타났다.
+
+범위는 이렇다. 이 시험은 정적 파일만 요청하므로 실제 라운드에서의 효과는 브라우저가 내려받는 정적 파일 비중에 달려 있다. 500 VU 신청 시험(`round-spike.js`)은 API만 호출해서 이 캐시의 영향을 받지 않고, 병목인 좌석 한 행의 쓰기 직렬화도 풀지 못한다. 원본: `evidence/k6/2026-12-10-static-nocache.*`, `2026-12-10-static-cache.*`.
+
+LB 교체 과정에서 문제가 한 번 있었다. 첫 교체 뒤 nginx가 뜨지 않았다. Ubuntu 패키지에 `/var/cache/nginx`가 없고 nginx는 경로의 마지막 단계만 만들기 때문이다. 템플릿에 `mkdir -p /var/cache/nginx`를 넣고 다시 교체했다(33초, AI 사용 기록 16번).
 
 
 # 3. 구축과 재현
@@ -528,7 +551,7 @@ VPN에서 서비스 화면은 HTTP 200, LB의 관리 지표 경로는 HTTP 404�
 - Written down in `CLAUDE.md` at the repository root, which the tool reads at the start of every session.
 - Specs first: course handout (grading rubric), W9-W14 lab PDFs, existing sugang-live docs.
 - Every Terraform change must pass `terraform fmt`, `validate`, then a human-read `plan` before `apply`.
-- apply / destroy / -replace are run by me, in my terminal. Secrets only via env vars and macOS Keychain, never pasted to the AI.
+- apply / destroy / -replace are run by me, in my terminal. Secrets only via env vars and macOS Keychain, never pasted to the AI. Exception: for the cache test I told the AI to run the load tests and the LB `-replace` itself; it read the `plan` summary (1 to add, 1 to destroy) first and loaded the keys from the Keychain without printing them.
 
 ## 9.2 AI가 한 일
 Drafted Terraform (cluster, DB VM, LB VM), cloud-init templates, Kubernetes manifests, helper scripts, and read the course PDFs to match their patterns.
@@ -549,6 +572,8 @@ Drafted Terraform (cluster, DB VM, LB VM), cloud-init templates, Kubernetes mani
 13. Added a NetworkPolicy that allowed only the VM network 10.0.0.0/16 to port 8080 and called the security fix done after a 200 on `/battle`. At 300 rps 24 % of requests failed: kube-proxy forwards node-to-node hops with a pod/tunnel source address (192.168.0.0/16), which the policy dropped. Caught by the failure rate jump versus the 150 rps run and the LB log (`upstream timed out`). Fix: also allow 192.168.0.0/16; rerun: 0 failures at 300 and 600 rps. Lesson: a single curl is not a test of a network rule.
 14. Wrote the first node-failure test as `systemctl stop containerd kubelet`; it reported 0 errors. Containers keep running when containerd stops, so nothing failed. Then dropped NodePort traffic with an iptables INPUT rule: also no effect, because kube-proxy DNATs in PREROUTING before INPUT. Only the `raw/PREROUTING` drop caused a real fault. Both invalid runs are kept in evidence/s1/invalid-*.
 15. First point-in-time-recovery run restored the dump but replayed no binlog events and still looked "successful". `mysqlbinlog --database` is applied after `--rewrite-db`, so my filter dropped everything; the drill also polluted its own binlog. Caught by comparing restored row counts with the counts taken at the accident time.
+
+16. Added `proxy_cache_path /var/cache/nginx/sgl` assuming nginx creates the directory. The Ubuntu package has no `/var/cache/nginx`, and nginx creates only the last path component, so after the first LB replacement nginx stayed down (`curl` returned 000). `nginx -t` on the rendered config had passed in Docker because that image has the directory. Caught from the curl result and `journalctl -u nginx` on the LB (`mkdir() failed (2: No such file or directory)`). Fix: `mkdir -p /var/cache/nginx` in the template, then replaced the LB again (33 s) instead of editing the running server.
 
 ## 9.4 결과 검증 방법
 fmt/validate, plan read line by line, `kubectl get nodes`, pod logs, `ss -ltn` on the DB, curl through the LB, secret scan of the jar before pushing the image.

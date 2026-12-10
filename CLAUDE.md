@@ -10,7 +10,7 @@ AI 코딩 도구에게 준 프로젝트 지침이다. 작업 시작 전에 이 �
 
 ## 지켜야 할 규칙
 1. 비밀 값은 대화, 코드, 로그, 캡처, 커밋에 쓰지 않는다. API 키와 DB 비밀번호는 macOS Keychain에서 `TF_VAR_api_key`, `TF_VAR_secret_key`, `TF_VAR_db_password` 환경변수로만 전달한다.
-2. `terraform apply`, `destroy`, `-replace`는 사용자가 자기 터미널에서 실행한다. AI는 `fmt`, `validate`, `plan` 결과까지 준비한다.
+2. `terraform apply`, `destroy`, `-replace`는 기본적으로 사용자가 자기 터미널에서 실행한다. AI는 `fmt`, `validate`, `plan` 결과까지 준비한다. 사용자가 명시적으로 맡긴 경우에만 AI가 실행하고, 그때도 `plan` 요약(추가, 변경, 삭제 수)을 먼저 확인하고 키 값을 출력하지 않는다.
 3. 모든 Terraform 변경은 `terraform fmt -check`와 `validate`를 통과한 뒤 사람이 `plan`을 읽고 적용한다. `plan`에서 의도하지 않은 교체가 보이면 중단한다.
 4. `git push`는 사용자가 실행한다. 다음 파일은 저장소와 제출물에 넣지 않는다: `*.tfstate`, `*.tfvars`(예시 제외), `*.tfplan`, kubeconfig, `.env`, `*.ovpn`, `*.pem`.
 5. 숫자 주장은 `evidence/`의 원본 파일이 있어야 쓴다. 근거가 없으면 "미측정"이라고 적는다.

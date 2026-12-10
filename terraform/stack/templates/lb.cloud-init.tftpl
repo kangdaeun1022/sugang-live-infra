@@ -66,6 +66,9 @@ write_files:
       }
 runcmd:
   - rm -f /etc/nginx/sites-enabled/default
+  # nginx creates only the last path component of proxy_cache_path, and the package has no /var/cache/nginx.
+  # Without this the first start fails with mkdir() failed (2: No such file or directory).
+  - mkdir -p /var/cache/nginx
   # Default worker_connections 768 and 1024 open files cap the LB near 380 concurrent clients
   # (each proxied request holds a client and an upstream connection). Measured: 500 VU burst
   # got EOF resets (evidence/04). Raise both limits.

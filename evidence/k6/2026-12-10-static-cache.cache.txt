@@ -1,0 +1,4 @@
+requests in LB log: 24001
+requests that reached an app pod (up != -): 12
+cache=MISS: 12
+cache=HIT: 23989
