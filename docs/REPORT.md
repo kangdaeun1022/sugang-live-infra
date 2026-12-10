@@ -59,22 +59,9 @@ sugang-live(수강신청 정각 몰림 연습 서비스)를 Solid Cloud에 올�
 # 2. 설계 이유
 
 ## 2.1 구성도
-```mermaid
-flowchart LR
-  U[사용자 / k6 부하 생성기<br/>VPN 안의 Shared Network] -->|HTTP 80| LB[Nginx LB VM<br/>Small 1vCPU/2GiB]
-  LB -->|least_conn, NodePort 30080<br/>max_fails=5, next_upstream| W1[워커 1<br/>Medium]
-  LB --> W2[워커 2<br/>Medium]
-  LB --> W3[워커 3<br/>Medium]
-  subgraph CKS[CKS 관리형 Kubernetes 1.32.5 + Calico]
-    C[컨트롤 노드 1<br/>Medium]
-    W1 --- P1[sugang 파드]
-    W2 --- P2[sugang 파드]
-    W3 --- P3[sugang 파드]
-  end
-  P1 & P2 & P3 -->|JDBC 3306<br/>10.0.0.0/16만 허용| DB[(MySQL 8.0 VM<br/>Medium, binlog ON)]
-  HPA[HPA 3~6, CPU 60%] -.-> P1
-  MS[metrics-server] -.-> HPA
-```
+
+![구성도. 원본은 docs/diagrams/architecture.drawio](../evidence/figures/fig-architecture.png)
+
 - 네트워크: 모든 VM이 Solid Cloud의 Shared Network(10.0.0.0/16)에 있고 OpenVPN으로 접근한다. 공인 IP와 포트포워딩은 쓰지 않는다. Shared Network는 학생 전원이 공유하므로 L2/L3 격리를 직접 만들 수 없다. 이 위험은 방화벽(ufw), SSH 키 전용, NetworkPolicy로 줄이고 보안 장에서 수용 위험으로 기록한다.
 - Terraform 루트: `terraform/stack` (K8s 클러스터, DB, LB, loadgen), `terraform/smoke` (VM 한 대로 하는 재생성 시험).
 - K8s 리소스: Namespace, ConfigMap, Secret(스크립트로 생성, 저장소에 없음), Deployment, Service(NodePort), HPA, PDB, NetworkPolicy (`k8s/app.yaml`).
@@ -98,22 +85,18 @@ sequenceDiagram
 
 ## 2.3 배포 흐름 (재현 절차)
 
-| 단계 | 명령 | 결과 |
-|---|---|---|
-| 1 | `terraform apply` (키는 환경변수) | CKS 클러스터 4노드, DB VM(cloud-init이 MySQL 설치), LB VM(cloud-init이 Nginx 설치) |
-| 2 | `scripts/bootstrap-kubectl.sh`, `scripts/create-secret.sh` | cloud 계정 kubectl 준비, K8s Secret 생성 (저장소에 없음) |
-| 3 | `scripts/deploy.sh` | `k8s/app.yaml` 적용 |
-| 4 | `scripts/install-addons.sh` | metrics-server |
-| 5 | `scripts/run-load.sh` | 부하 검증 |
+1. `terraform apply`로 CKS 클러스터(4노드), DB VM, LB VM을 만든다. 키는 환경변수로 넘긴다. DB와 LB는 cloud-init이 MySQL과 Nginx를 설치한다.
+2. `scripts/bootstrap-kubectl.sh`로 컨트롤 노드의 `cloud` 계정에 kubeconfig와 kubectl을 준비하고, `scripts/create-secret.sh`로 K8s Secret을 만든다. Secret 값은 저장소에 없다.
+3. `scripts/deploy.sh`로 `k8s/app.yaml`을 적용한다.
+4. `scripts/install-addons.sh`로 metrics-server를 설치한다.
+5. `scripts/run-load.sh`로 부하를 걸어 확인한다.
 
 ## 2.4 장애 흐름과 대응
 
-| 장애 | 대응 | 결과 |
-|---|---|---|
-| 파드 종료 | ReplicaSet이 새 파드 생성, 나머지 파드가 요청 처리 | 오류 0% |
-| 워커 노드 불통 | LB 연결 타임아웃 3 s 후 다음 노드로 재시도 | 오류 0.004% |
-| DB VM 상실 | 수동: Terraform으로 VM 재생성 + 덤프와 binlog로 복구 | 복구 수 초, 커밋 유실 0 |
-| LB VM 상실 | 수동: `apply -replace` 22 s | 재생성 후 IP 동일 |
+- 파드 종료: ReplicaSet이 새 파드를 만들고 나머지 파드가 요청을 받는다. 오류 0%.
+- 워커 노드 불통: LB가 연결 타임아웃 3 s 뒤 다음 노드로 재시도한다. 오류 0.004%.
+- DB VM 상실: Terraform으로 VM을 다시 만들고 덤프와 binlog로 복구한다(수동). 복구는 수 초, 커밋 유실 0.
+- LB VM 상실: `apply -replace`로 22 s에 다시 만든다(수동). 재생성 뒤 IP가 같았다.
 
 ## 2.5 단일 장애점과 수용 위험
 | 구성요소 | 개수 | 장애 영향 | 대응 | 판단 |

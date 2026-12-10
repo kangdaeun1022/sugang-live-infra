@@ -138,10 +138,12 @@ def main() -> None:
         (out / "r.css").write_text(
             "body{font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;font-size:11pt;line-height:1.5;"
             "max-width:900px;margin:0 auto;padding:0 12px}"
-            "table{border-collapse:collapse;font-size:9.5pt;margin:8px 0}"
-            "th,td{border:1px solid #bbb;padding:3px 7px;vertical-align:top}th{background:#f0f0f0}"
-            "code{background:#f4f4f4;padding:0 3px;font-size:9.5pt}pre{background:#f4f4f4;padding:8px;overflow-x:auto}"
-            "img{max-width:100%}h1{border-bottom:2px solid #333;padding-bottom:4px;page-break-before:always}"
+            "table{border-collapse:collapse;font-size:9.5pt;margin:8px 0;width:100%}"
+            "th,td{border:0;border-bottom:1px solid #ccc;padding:4px 6px;vertical-align:top;text-align:left}"
+            "th{border-bottom:2px solid #444;font-weight:bold}"
+            "code{background:none;font-family:Menlo,monospace;font-size:9pt;color:#222}"
+            "pre{background:none;border-left:3px solid #ccc;padding:2px 10px;overflow-x:auto}"
+            "h2,h3{break-after:avoid}img,pre.mermaid{break-inside:avoid}img{max-width:100%}h1{border-bottom:2px solid #333;padding-bottom:4px;page-break-before:always}"
             "h1:first-of-type{page-break-before:avoid}")
         subprocess.run(["pandoc", str(out / "r.md"), "-f", "gfm", "-t", "html5", "-s",
                         "--metadata", "title=최종 과제 보고서", "-c", "r.css", "-H", str(out / "head.html"),
