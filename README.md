@@ -18,7 +18,7 @@
 | S1 파드 삭제 (개선 전 → 후) | 실패 16.34% (31초) → 0.00% | `scenarios/S1-failure.md` |
 | S1 워커 노드 불통 | 27,001건 중 1건 실패 (0.004%) | `evidence/s1/` |
 | 시점 복구 (PITR) | 같은 VM에서 71.5 KB 덤프·binlog 재생 1.5 s, 두 테이블 행 수 일치 | `evidence/backup/` |
-| 외부 백업과 복구 VM (Solid Cloud) | MySQL 중지 후 부하 생성기의 복사본만으로 임시 VM에 복구. 장애부터 앱 응답 138.4 s와 156.8 s, 마지막 동기화 후 6 s, 신청 18건 유실 | `evidence/backup/2026-12-10-offsite-restore-run1.txt`, `-run2.txt`, `-analysis.txt` |
+| 외부 백업과 복구 VM (Solid Cloud) | 외부 복사본으로 임시 VM에 복구. MySQL 중지 완료부터 앱 응답 138.4 s와 156.8 s. 2차 시험에서 마지막 성공 동기화 시작부터 장애까지 6초를 한 번 관측. 두 시험 모두 신청 18건 유실 | `evidence/backup/2026-12-10-offsite-restore-run1.txt`, `-run2.txt`, `-analysis.txt` |
 | 새 DB·앱 복구 리허설 | 로컬 더미 데이터 기준 정상 응답 21.23초, 백업 시점 차이 2.58초, 백업 이후 쓰기 1건 유실 | `evidence/backup/2026-12-10-external-restore.txt` |
 | 비교 운영 비용 | AWS Lightsail 공식 월 정가 기준 VM 6대 $132/월 | `docs/operations.md` 4.5절 |
 | 정적 분석 | Trivy K8s 14건 → 2건, Gitleaks 0건, TFLint 0건 | `evidence/static/` |
@@ -102,7 +102,7 @@ S2는 라운드 생성만 별도 k6 실행으로 준비한다. 계측 실행은 
 
 새 DB와 앱 복구를 연습하려면 `mysql:8.0`과 `kangdaeun/sugang-live:0.2.0` 이미지를 받은 뒤 `./scripts/restore-drill.sh`를 실행한다. 리허설은 로컬 Docker와 더미 데이터에서 수행된다.
 
-Solid Cloud에서 외부 백업과 복구 VM 시험을 하려면 키를 Keychain에서 불러온 터미널에서 `./scripts/offsite-restore-drill.sh`를 실행한다. DB VM의 덤프와 binlog를 부하 생성기 VM에 복사하고, 쓰기 부하 중 DB의 MySQL을 멈춘 뒤 `terraform/restore`로 임시 VM을 만들어 그 복사본만으로 복구한다. 결과는 `evidence/backup/<날짜>-offsite-restore.txt`에 저장되고, 끝나면 임시 VM을 삭제하고 DB의 MySQL을 다시 시작한다. 스크립트는 `plan`이 VM 한 대 추가인지 먼저 확인한다.
+Solid Cloud에서 외부 백업과 복구 VM 시험을 하려면 키를 Keychain에서 불러온 터미널에서 `./scripts/offsite-restore-drill.sh`를 실행한다. DB VM의 덤프와 binlog를 부하 생성기 VM에 복사하고, 쓰기 부하 중 DB의 MySQL을 멈춘 뒤 `terraform/restore`로 임시 VM을 만들어 그 복사본만으로 복구한다. 결과는 `evidence/backup/<날짜-시각>-offsite-restore.txt`에 저장된다. 스크립트는 `plan`이 임시 VM 한 대 추가인지 확인하고, 쓰기 부하 중 성공한 동기화 기록이 0건이면 MySQL 중지 전에 종료한다. 복구를 마치면 임시 VM을 삭제하고 원본 MySQL을 다시 시작한다.
 
 **5. 정적 분석과 정책**
 ```bash

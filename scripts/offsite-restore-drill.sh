@@ -5,9 +5,9 @@
 #   3. MySQL on the DB VM is stopped (simulated loss). From then on only the load generator's copy is used:
 #      a temporary VM is created (terraform/restore), dump + binlog are restored, the app is started,
 #      and the script waits for HTTP 200.
-# RTO = outage to first HTTP 200 from the restored app (VM creation included).
-# RPO = outage minus the start of the last off-site sync (age of the copy). "Last commit in the copy" is printed too, but it
-# also counts idle time before the outage, so it is not the loss window.
+# RTO = completion of the MySQL stop command to the restored app's first HTTP 200 (VM creation included).
+# The observed RPO estimate is the interval from the start of the last successful
+# off-site sync to the outage timestamp. The age of the last copied event is also reported.
 # Needs TF_VAR_api_key and TF_VAR_secret_key in the environment (macOS Keychain, see README). No DB password is needed:
 # the source DB is read through root socket auth, the recovery DB gets a random throwaway password over ssh stdin.
 # usage: scripts/offsite-restore-drill.sh        Output: evidence/backup/<date-time>-offsite-restore.txt
@@ -32,7 +32,14 @@ OUT="evidence/backup/$(date +%F-%H%M)-offsite-restore.txt"
 exec > >(tee "$OUT") 2>&1
 
 work="$(mktemp -d)"
-trap 'ssh -n "${SSHO[@]}" "ubuntu@$DB" "sudo systemctl start mysql" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+mysql_stop_requested=0
+cleanup() {
+  if [ "$mysql_stop_requested" -eq 1 ]; then
+    dbssh 'sudo systemctl start mysql' >/dev/null 2>&1 || true
+  fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
 
 now() { python3 -c 'import time; print(f"{time.time():.3f}")'; }
 elapsed() { python3 -c "print(f'{$2 - $1:.1f}')"; }
@@ -65,9 +72,11 @@ lgssh "sudo ls -l $BACKUP_DIR | awk 'NR>1{print \$5, \$9}'; sudo sha256sum $BACK
 
 echo "== 2. write load while binlogs sync every ${SYNC_EVERY}s"
 stopfile="$work/stop"
+sync_log="$work/syncs.txt"
+: > "$sync_log"
 ( while [ ! -e "$stopfile" ]; do
     s0=$(date +%s)
-    if sync_binlogs; then echo "sync ok: started $s0, took $(( $(date +%s) - s0 )) s" >> "$work/syncs.txt"; else echo "sync failed" >&2; fi
+    if sync_binlogs; then echo "sync ok: started $s0, took $(( $(date +%s) - s0 )) s" >> "$sync_log"; else echo "sync failed" >&2; fi
     sleep "$SYNC_EVERY"
   done ) &
 loop=$!
@@ -75,7 +84,16 @@ loop=$!
 touch "$stopfile"
 wait "$loop"
 
+last_sync="$(sed -nE 's/^sync ok: started ([0-9]+),.*/\1/p' "$sync_log" | tail -1)"
+if [ -z "$last_sync" ]; then
+  echo "No successful off-site binlog sync during the write load. Aborting before stopping MySQL." >&2
+  exit 1
+fi
+echo "syncs during the load: $(wc -l < "$sync_log" | tr -d ' '); last three:"
+tail -3 "$sync_log"
+
 echo "== 3. outage: record the truth, then stop MySQL on the DB VM"
+mysql_stop_requested=1
 snapshot="$(dbssh 'set -e
 a=$(sudo mysql -N -e "SELECT COUNT(*) FROM sugang_live.live_application")
 p=$(sudo mysql -N -e "SELECT COUNT(*) FROM sugang_live.live_participant")
@@ -84,7 +102,6 @@ sudo systemctl stop mysql')"
 read -r src_app src_part t_fail <<< "$snapshot"
 t0=$(now)
 echo "rows at outage (application / participant): $src_app / $src_part"
-echo "syncs during the load: $(wc -l < "$work/syncs.txt" | tr -d ' '); last three:"; tail -3 "$work/syncs.txt"
 echo "outage time (DB VM clock, epoch): $t_fail"
 
 echo "== 4. recovery VM from the off-site copy only (source DB is down)"
@@ -151,17 +168,14 @@ res_app="$(grep '^RESTORED_APP=' "$work/restore.txt" | cut -d= -f2)"
 res_part="$(grep '^RESTORED_PART=' "$work/restore.txt" | cut -d= -f2)"
 
 echo "== result"
-# no successful sync leaves an empty value; pass nan so the result block still prints and terraform destroy still runs
-last_sync="$(tail -1 "$work/syncs.txt" 2>/dev/null | sed -nE 's/.*started ([0-9]+),.*/\1/p')"
-last_sync="${last_sync:-nan}"
 python3 - "$t0" "$t_ok" "$t_fail" "$last_event" "$src_app" "$src_part" "$res_app" "$res_part" "$last_sync" <<'PY'
 import sys
 t0, t_ok, t_fail, last = map(float, sys.argv[1:5])
 sa, sp, ra, rp = map(int, sys.argv[5:9])
 last_sync = float(sys.argv[9])
-print(f"RTO (outage to restored app HTTP 200, VM creation included): {t_ok - t0:.1f} s")
-print("RPO: no successful off-site sync was recorded" if last_sync != last_sync else f"RPO (outage minus start of the last off-site sync): {t_fail - last_sync:.1f} s")
-print(f"last commit in the copy was {t_fail - last:.1f} s before the outage (includes idle time)")
+print(f"RTO (MySQL stop completion to restored app HTTP 200, VM creation included): {t_ok - t0:.1f} s")
+print(f"Observed RPO estimate (outage minus start of last successful off-site sync): {t_fail - last_sync:.1f} s")
+print(f"last recorded event in the copy was {t_fail - last:.1f} s before the outage (includes idle time)")
 print(f"rows at outage / restored (application): {sa} / {ra}  lost {sa - ra}")
 print(f"rows at outage / restored (participant): {sp} / {rp}  lost {sp - rp}")
 PY

@@ -2,11 +2,11 @@ Analysis of the two off-site restore runs (run1 file: 2026-12-10-offsite-restore
 Read-only queries on the source DB VM after run 2 (MySQL restarted by the script).
 
 Run 2 timeline (KST, DB VM clock)
-  21:27:43  last commit present in the off-site copy (LAST_EVENT_EPOCH=1796905663)
+  21:27:43  last recorded binlog event in the off-site copy (LAST_EVENT_EPOCH=1796905663)
   21:28:59  last off-site sync started (1796905739), took 1 s
   21:29:00  round 9 opens; its 18 winning applications are written
   21:29:05  outage: MySQL stopped (1796905745)
-  Lost: 18 live_application rows, 0 live_participant rows. RPO (outage minus last sync start) = 6 s.
+  Lost: 18 live_application rows, 0 live_participant rows. The gap from the last successful sync start to the outage was 6 s in this single observation.
 
 SELECT round_id, COUNT(*) n, MIN(received_at) first_at, MAX(received_at) last_at FROM sugang_live.live_application GROUP BY round_id ORDER BY round_id DESC LIMIT 3
 round_id  n    first_at                 last_at
@@ -15,6 +15,6 @@ round_id  n    first_at                 last_at
 7         153  2026-12-10 20:25:00.041  2026-12-10 20:25:02.607
 
 The 18 lost rows are exactly round 9 (written 21:29:00.04 to .23, within 5 s before the outage and after the last sync).
-The earlier "RPO 80 s / 82 s" printed by the script was the age of the last commit in the copy. It includes the idle waiting-room period before the round opened, so it is not the loss window.
-Run 1 had a 15 s sync interval and no sync log; it lost the same 18 rows (round 9 equivalent) for the same reason.
+The earlier "RPO 80 s / 82 s" printed by the script was the age of the last recorded binlog event in the copy, including idle waiting-room time before the round opened.
+Run 1 used a 15 s sync interval and also lost 18 applications. It recorded no successful sync timestamps, so its sync-to-outage interval is unknown.
 Source settings: binlog_format=ROW, log_bin=1, sync_binlog=1, gtid_mode=OFF.
