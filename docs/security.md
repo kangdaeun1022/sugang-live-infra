@@ -26,6 +26,7 @@ VPN에서 서비스 화면은 HTTP 200, LB의 관리 지표 경로는 HTTP 404�
 |---|---|---|---|
 | `terraform fmt`, `validate` | `terraform/stack` | 통과 (`01-fmt-validate.txt`) | - |
 | TFLint | `terraform/stack` | 지적 0건 (`02-tflint.txt`) | - |
+| TFLint, Trivy config (LB 이중화 뒤 재검사) | `terraform/stack` (`lb2`, keepalived 템플릿, `lb_vip` 포함) | 둘 다 지적 0건 (`11-tflint-lb2.txt`, `12-trivy-lb2.txt`). tfvars와 state를 뺀 복사본을 검사 | - |
 | Trivy config | Terraform 및 Kubernetes | v0.70.0에서 HIGH·CRITICAL 0건 (`08-ci-local.txt`) | CI의 Trivy Action을 v0.36.0 릴리스 커밋에 고정 |
 | Trivy config | `k8s/app.yaml` | **14건 (HIGH 3)** → **2건** (`03a-trivy-before.txt` → `03b-trivy-after.txt`) | securityContext, drop ALL, 읽기 전용 루트, seccomp, non-root |
 | Checkov | Terraform | CloudStack 공급자 전용 검사가 없어 결과 없음 (`04-checkov-terraform.txt`) | Trivy와 Conftest로 보완 |

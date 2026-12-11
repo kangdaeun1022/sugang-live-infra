@@ -1,0 +1,3 @@
+# tflint (ghcr.io/terraform-linters/tflint, default ruleset) (2026-12-11, after LB redundancy: lb.tf lb2, keepalived template, lb_vip)
+# scanned copy: terraform/stack *.tf and templates only (no tfvars, no state)
+exit code: 0 (0 = no findings)
