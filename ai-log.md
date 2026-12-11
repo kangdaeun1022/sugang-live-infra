@@ -30,6 +30,14 @@ Drafted Terraform (cluster, DB VM, LB VM), cloud-init templates, Kubernetes mani
 
 17. For the second LB the AI wrote the keepalived health check as `/usr/bin/pidof nginx`. Both LB VMs came up with nginx and keepalived active, but neither took the virtual IP: `journalctl -u keepalived` repeated `killall5: usage` because `pidof` is a link to `killall5` and failed under keepalived, so both nodes stayed in fault state. Caught by checking which VM held the VIP instead of trusting `apply complete`. Fix: `systemctl is-active --quiet nginx` as the check, then replaced both LB VMs again (43 s).
 
+18. In the off-site restore drill the AI computed RPO as "last commit in the copy to the outage" and printed 80 s. That interval includes idle time before the outage, so it is not the loss window. Caught because both runs lost the same 18 application rows even with fresh syncs; querying the source DB showed those rows were written about 5 s before the outage, after the last sync started (`evidence/backup/2026-12-10-offsite-restore-analysis.txt`). Fix: RPO is now the outage minus the start of the last successful sync, reported as one observation.
+
+19. The first LB failover run printed only the first and last failed request, so it looked like a 36.8 s failure window. Caught because 22 failed requests at 100 ms intervals cannot fill 36.8 s. The output mixed the real switchover with single unrelated timeouts. Fix: the script groups failures into bursts, and the test was rerun (3.5 s and 2.3 s switchover bursts).
+
+20. After adding the second LB, the AI only changed the default address in the test scripts to the VIP. The scripts also read nginx logs over SSH at that address, so they would read only the VM that held the VIP and miss the other LB's log. I caught it on review and fixed it myself: `scripts/lb-addresses.sh` sends HTTP to the VIP and collects logs from both physical LB addresses (commit `ab198d2`).
+
+21. For the zero-sync case in the restore drill, the AI made the script print `nan` for RPO. That check ran after MySQL had already been stopped, so the outage would happen before the problem was known. I caught it on review and moved the check before the outage: the script now aborts without stopping MySQL when no off-site sync succeeded (commit `2805c0c`).
+
 ## How I checked AI output
 fmt/validate, plan read line by line, `kubectl get nodes`, pod logs, `ss -ltn` on the DB, curl through the LB, secret scan of the jar before pushing the image.
 
