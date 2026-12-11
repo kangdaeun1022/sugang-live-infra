@@ -529,7 +529,11 @@ VPN에서 서비스 화면은 HTTP 200, LB의 관리 지표 경로는 HTTP 404�
 | Gitleaks | 작업 트리 | 처음 4건: 모두 `.terraform/` 안 공급자 문서의 예시 문자열. 제외 설정 후 **0건** (`06-gitleaks.txt`, `.gitleaks.toml`) | 제외 경로 문서화 |
 | Conftest | Terraform 변수, K8s 매니페스트 | 통과, 일부러 깨뜨린 사본은 실패 확인 (`07-conftest.txt`) | `scripts/policy-check.sh` |
 
-수용한 잔여 지적 (사유)
+![Trivy 정적 분석 결과 캡처. K8s 매니페스트 지적 14건에서 2건, HIGH 3건에서 0건.](../evidence/static/10-trivy-results.png)
+
+캡처에는 `evidence/static/`의 `03a-trivy-before.txt`와 `03b-trivy-after.txt`에서 발췌한 결과 요약을 담았다.
+
+### 수용한 잔여 지적과 사유
 
 | ID | 내용 | 사유 |
 |---|---|---|

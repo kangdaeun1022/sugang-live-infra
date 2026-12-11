@@ -12,6 +12,8 @@ Every third-party component used by this project, with version, license and sour
 | MySQL Connector/J | managed by Spring Boot | GPL-2.0 with FOSS exception | https://dev.mysql.com/downloads/connector/j/ | linked |
 | HikariCP, Tomcat, Thymeleaf | managed by Spring Boot | Apache-2.0 | https://github.com/brettwooldridge/HikariCP | linked |
 | Eclipse Temurin JRE (base image `eclipse-temurin:21-jre`) | 21 | GPL-2.0 with Classpath Exception | https://adoptium.net | container base |
+| jQuery | 1.11.1 | MIT ([license notice](app/src/main/resources/META-INF/licenses/jquery-1.11.1.txt)) | [jQuery 1.11.1 source](https://github.com/jquery/jquery/tree/1.11.1), [distributed JS](https://code.jquery.com/jquery-1.11.1.min.js) | linked (`static/dku/jquery-1.11.1.min.js`) |
+| jQuery UI | 1.11.4 | MIT ([license notice](app/src/main/resources/META-INF/licenses/jquery-ui-1.11.4.txt)) | [jQuery UI 1.11.4 source](https://github.com/jquery/jquery-ui/tree/1.11.4), [distributed JS](https://code.jquery.com/ui/1.11.4/jquery-ui.min.js) | linked (`static/dku/jquery-ui.min.js`, `static/dku/jquery-ui.min.css`) |
 
 ## Runtime on the cloud
 | Name | Version | License | Source |
