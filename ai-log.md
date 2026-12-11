@@ -28,6 +28,8 @@ Drafted Terraform (cluster, DB VM, LB VM), cloud-init templates, Kubernetes mani
 
 16. Added `proxy_cache_path /var/cache/nginx/sgl` assuming nginx creates the directory. The Ubuntu package has no `/var/cache/nginx`, and nginx creates only the last path component, so after the first LB replacement nginx stayed down (`curl` returned 000). `nginx -t` on the rendered config had passed in Docker because that image has the directory. Caught from the curl result and `journalctl -u nginx` on the LB (`mkdir() failed (2: No such file or directory)`). Fix: `mkdir -p /var/cache/nginx` in the template, then replaced the LB again (33 s) instead of editing the running server.
 
+17. For the second LB the AI wrote the keepalived health check as `/usr/bin/pidof nginx`. Both LB VMs came up with nginx and keepalived active, but neither took the virtual IP: `journalctl -u keepalived` repeated `killall5: usage` because `pidof` is a link to `killall5` and failed under keepalived, so both nodes stayed in fault state. Caught by checking which VM held the VIP instead of trusting `apply complete`. Fix: `systemctl is-active --quiet nginx` as the check, then replaced both LB VMs again (43 s).
+
 ## How I checked AI output
 fmt/validate, plan read line by line, `kubectl get nodes`, pod logs, `ss -ltn` on the DB, curl through the LB, secret scan of the jar before pushing the image.
 

@@ -87,19 +87,29 @@ sugang-live(수강신청 정각 몰림 연습 서비스)를 Solid Cloud에 올�
 - 파드 종료: ReplicaSet이 새 파드를 만들고 나머지 파드가 요청을 받는다. 오류 0%.
 - 워커 노드 불통: LB가 연결 타임아웃 3 s 뒤 다음 노드로 재시도한다. 오류 0.004%.
 - DB 장애: 덤프와 binlog를 부하 생성기 VM에 복사해 두고, MySQL을 멈춘 상황에서 그 복사본만으로 임시 VM에 DB와 앱을 복구했다(138~157초, 5.3절). 복사는 시험 스크립트가 하고 상시 예약은 없다. DB VM이 멈추면 사람이 복구해야 한다.
-- LB VM 상실: `apply -replace`로 22 s에 다시 만든다(수동). 재생성 뒤 IP가 같았다.
+- LB VM 1대 장애: 두 번째 LB가 keepalived 가상 IP를 이어받는다. 가상 IP를 가진 LB의 nginx를 멈춘 시험에서 3.5초 뒤 백업 LB가 응답했다(2.5절). 두 대가 모두 없어지면 `apply -replace`로 22 s에 다시 만든다(수동).
 
 ## 2.5 단일 장애점과 수용 위험
 | 구성요소 | 개수 | 장애 영향 | 대응 | 판단 |
 |---|---|---|---|---|
 | 앱 파드 | 3~6 | 없음 (자동 복구) | HPA, PDB, 분산 | 해결 |
 | 워커 노드 | 3 | 없음 (LB 우회) | 노드 분산 | 해결 |
-| Nginx LB VM | 1 | 전체 중단 | `-replace` 22초로 재생성 | 수용 (이중화는 고정 IP 공유가 필요해 Shared Network에서 어려움) |
+| Nginx LB VM | 2 | 한 대 장애 시 약 3.5초 실패 뒤 자동 전환 | keepalived(VRRP) 가상 IP, nginx 상태 검사. 두 대 모두 잃으면 `-replace` 22초 | 해결 (한 대 장애). 두 VM이 같은 네트워크에 있고, 가상 IP는 공유 /16에서 미사용 주소를 골라야 한다 |
 | DB VM | 1 | 전체 중단. 복구는 수동 | 부하 생성기 VM의 외부 복사본으로 임시 VM에 복구(실측 138~157 s). 상시 복사 예약은 향후 과제 | 수용 (복제본은 쓰기 지연과 비용 증가) |
 | 컨트롤 플레인 | 1 | 새 파드 생성과 스케줄 불가, 기존 파드는 계속 처리 | 클러스터 재생성 | 수용 (HA 컨트롤 플레인은 쿼터 초과) |
 | Shared Network | 1 | 학생 전체 공유 | ufw, SSH 키, NetworkPolicy | 수용 위험 |
 
-후속 검증은 서비스 전체가 멈추는 경로부터 진행한다. DB 백업은 별도 스토리지에 보관하고, 새 DB 복구 및 앱 연결 전환 후 로그인·조회·신청을 점검한다. LB에는 서로 다른 장애 영역에 두 번째 인스턴스와 함께 정상 LB로만 요청을 전달하는 상위 진입점을 둔다. 컨트롤 플레인은 운영 환경에서 과반수 쿼럼이 유지되는 구성을 쓴다. 관리 접근은 VPN·관리 대역으로, DB 접근은 앱 워크로드 대역으로 분리한다. 관리망·앱·DB 각각에 대해 허용과 차단을 둘 다 시험해야 한다.
+LB 이중화는 `lb_vip`를 지정하면 두 번째 LB(Small 1대)와 keepalived가 함께 만들어지고, 지정하지 않으면 LB 1대 구성이 그대로다(`terraform/stack/lb.tf`, `templates/lb.cloud-init.tftpl`). `scripts/lb-failover-test.sh`로 가상 IP에 100 ms 간격으로 요청을 보내면서 가상 IP를 가진 LB의 nginx를 멈췄다.
+
+| 지표 | 값 |
+|---|---:|
+| 시험 요청 / 실패 | 595 / 38 |
+| nginx 중지 시각부터 가상 IP가 백업 LB로 넘어가 응답하기까지 | 10.6 s에서 14.2 s (3.5 s, 실패 35건) |
+| 장애와 무관한 단발 실패 | 3건 (4.9 s, 47.5 s, 55.8 s, 요청 1건씩) |
+
+중지한 nginx를 40.8초에 다시 켰고, 시험이 끝났을 때 가상 IP는 원래 LB로 돌아와 있었다. 단발 실패 3건의 원인은 확인하지 못했다. 그중 47.5 s는 가상 IP가 원래 LB로 돌아가는 때일 수 있지만 입증하지 못했다. 원본: `evidence/failover/2026-12-11-1401-lb-failover.txt`. 이번 시험은 nginx 프로세스 장애만 다뤘고 LB VM 자체를 멈추는 시험은 하지 않았다. 가상 IP 주소는 다른 학생 VM이 같은 주소를 받으면 충돌한다. 새 LB 한 대로 쿼터는 12 vCPU / 24 GiB에서 13 vCPU / 26 GiB가 됐다.
+
+후속 검증은 서비스 전체가 멈추는 경로부터 진행한다. DB 백업은 별도 스토리지에 보관하고, 새 DB 복구 및 앱 연결 전환 후 로그인·조회·신청을 점검한다. LB 두 대를 서로 다른 장애 영역에 두는 것은 이 환경에서 확인하지 못했다. 컨트롤 플레인은 운영 환경에서 과반수 쿼럼이 유지되는 구성을 쓴다. 관리 접근은 VPN·관리 대역으로, DB 접근은 앱 워크로드 대역으로 분리한다. 관리망·앱·DB 각각에 대해 허용과 차단을 둘 다 시험해야 한다.
 
 ## 2.6 대안 비교
 | 결정 | 선택 | 대안 | 이유 |
@@ -591,6 +601,8 @@ Drafted Terraform (cluster, DB VM, LB VM), cloud-init templates, Kubernetes mani
 
 16. Added `proxy_cache_path /var/cache/nginx/sgl` assuming nginx creates the directory. The Ubuntu package has no `/var/cache/nginx`, and nginx creates only the last path component, so after the first LB replacement nginx stayed down (`curl` returned 000). `nginx -t` on the rendered config had passed in Docker because that image has the directory. Caught from the curl result and `journalctl -u nginx` on the LB (`mkdir() failed (2: No such file or directory)`). Fix: `mkdir -p /var/cache/nginx` in the template, then replaced the LB again (33 s) instead of editing the running server.
 
+17. For the second LB the AI wrote the keepalived health check as `/usr/bin/pidof nginx`. Both LB VMs came up with nginx and keepalived active, but neither took the virtual IP: `journalctl -u keepalived` repeated `killall5: usage` because `pidof` is a link to `killall5` and failed under keepalived, so both nodes stayed in fault state. Caught by checking which VM held the VIP instead of trusting `apply complete`. Fix: `systemctl is-active --quiet nginx` as the check, then replaced both LB VMs again (43 s).
+
 ## 9.4 결과 검증 방법
 fmt/validate, plan read line by line, `kubectl get nodes`, pod logs, `ss -ltn` on the DB, curl through the LB, secret scan of the jar before pushing the image.
 
@@ -603,7 +615,8 @@ For the final S2 run, Codex separated round preparation from the measured run, t
 | 항목 | 상태 | 다음 단계 |
 |---|---|---|
 | 좌석 한 행 `UPDATE` 직렬화 | 미해결, 신청 p95 불안정 | 좌석 카운터를 Redis 등으로 분리하거나 접수 큐로 일괄 반영 (앱 변경 필요) |
-| 컨트롤 플레인, DB, LB 단일 구성 | 수용 위험 | DB 복제본, LB 이중화 (비용과 고정 IP 공유 방식 필요) |
+| 컨트롤 플레인, DB 단일 구성 | 수용 위험 | DB 복제본, HA 컨트롤 플레인 (쿼터와 비용) |
+| LB 두 대가 같은 네트워크, 가상 IP를 수동 지정 | 가상 IP 충돌 가능, 영역 장애는 못 막음 | 영역을 나눈 배치와 가상 IP 예약 |
 | 외부 복사가 시험 스크립트로만 이뤄짐 | 상시 예약 없음 | cron 등으로 주기 복사, 큰 데이터로 RTO 재측정 |
 | 모니터링 | Prometheus/Grafana 미설치, 시험별 CPU 샘플로 대체 | LB 연결 수와 5xx 경보 추가 |
 | 부하 생성기 1 vCPU | 500 VU가 측정 상한 | 부하 생성기 증설로 1,000 VU 이상 측정 |

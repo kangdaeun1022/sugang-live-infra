@@ -18,6 +18,7 @@
 | S1 파드 삭제 (개선 전 → 후) | 실패 16.34% (31초) → 0.00% | `scenarios/S1-failure.md` |
 | S1 워커 노드 불통 | 27,001건 중 1건 실패 (0.004%) | `evidence/s1/` |
 | 시점 복구 (PITR) | 같은 VM에서 71.5 KB 덤프·binlog 재생 1.5 s, 두 테이블 행 수 일치 | `evidence/backup/` |
+| LB 이중화 | LB 2대와 keepalived 가상 IP. 가상 IP를 가진 LB의 nginx를 멈추면 3.5초 뒤 백업 LB가 응답(요청 595건 중 실패 38건, 단발 3건 포함). `lb_vip`를 비우면 LB 1대 구성 | `evidence/failover/` |
 | 외부 백업과 복구 VM (Solid Cloud) | 외부 복사본으로 임시 VM에 복구. MySQL 중지 완료부터 앱 응답 138.4 s와 156.8 s. 2차 시험에서 마지막 성공 동기화 시작부터 장애까지 6초를 한 번 관측. 두 시험 모두 신청 18건 유실 | `evidence/backup/2026-12-10-offsite-restore-run1.txt`, `-run2.txt`, `-analysis.txt` |
 | 새 DB·앱 복구 리허설 | 로컬 더미 데이터 기준 정상 응답 21.23초, 백업 시점 차이 2.58초, 백업 이후 쓰기 1건 유실 | `evidence/backup/2026-12-10-external-restore.txt` |
 | 비교 운영 비용 | AWS Lightsail 공식 월 정가 기준 VM 6대 $132/월 | `docs/operations.md` 4.5절 |
@@ -30,7 +31,7 @@ terraform/stack/   전체 스택 (K8s 클러스터, DB VM, LB VM, 부하 생성�
 terraform/smoke/   VM 1대로 하는 생성, 삭제, 재생성 시험
 k8s/app.yaml       Deployment, Service, HPA, PDB, NetworkPolicy
 app/               sugang-live 소스 (과제 전부터 있던 앱)
-scripts/           bootstrap-kubectl, create-secret, deploy, install-addons, run-load, chaos-s1, backup-pitr-test, restore-drill, offsite-restore-drill, policy-check
+scripts/           bootstrap-kubectl, create-secret, deploy, install-addons, run-load, chaos-s1, backup-pitr-test, restore-drill, offsite-restore-drill, lb-failover-test, policy-check
 tests/k6/          round-spike.js (정각 몰림), steady.js (고정 요청률)
 policy/            Conftest 규칙 (Policy as Code)
 .github/workflows/ci.yml   fmt, validate, tflint, trivy, gitleaks, conftest
@@ -122,7 +123,7 @@ terraform -chdir=terraform/stack destroy -input=false
 ```
 
 ## 알려진 한계
-- 컨트롤 플레인, DB, LB가 각각 1대라서 SPOF다. 이렇게 둔 이유와 복구 방법은 `docs/design.md` 2.5절에 있다.
+- 컨트롤 플레인과 DB가 각각 1대라서 SPOF다. LB는 2대와 keepalived 가상 IP로 한 대 장애를 견디지만 두 VM이 같은 네트워크에 있고 가상 IP는 공유 /16의 미사용 주소를 직접 골라야 한다. 이유와 복구 방법은 `docs/design.md` 2.5절에 있다.
 - 공급자가 워커 IP를 노출하지 않아 Terraform이 알 길이 없다. LB 업스트림은 한 번 수동으로 입력해야 한다.
 - 부하 생성기 1 vCPU가 500 VU에서 65~79%까지 올라가서 500명 넘는 규모는 측정하지 못했다.
 - 외부 백업 복사는 시험 스크립트로만 하고 상시 예약 작업은 만들지 않았다.

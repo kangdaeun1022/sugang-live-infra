@@ -65,3 +65,9 @@ variable "nodeport" {
   type        = number
   default     = 30080
 }
+
+variable "lb_vip" {
+  description = "Virtual IP shared by two Nginx LB VMs (keepalived). Empty keeps a single LB. Pick an unused address in the shared network."
+  type        = string
+  default     = ""
+}

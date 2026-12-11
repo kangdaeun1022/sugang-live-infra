@@ -5,7 +5,35 @@ ssh_authorized_keys:
 package_update: true
 packages:
   - nginx
+%{ if vip != "" }
+  - keepalived
+%{ endif }
 write_files:
+%{ if vip != "" }
+  - path: /etc/keepalived/keepalived.conf
+    content: |
+      # Two LB VMs share one virtual IP. The higher priority owns it; nginx dying releases it.
+      # A unique virtual_router_id keeps this pair apart from other VRRP groups on the shared /16.
+      vrrp_script chk_nginx {
+        script "/usr/bin/systemctl is-active --quiet nginx"
+        interval 2
+        fall 2
+        rise 2
+      }
+      vrrp_instance SGL {
+        state BACKUP
+        interface ens3
+        virtual_router_id 187
+        priority ${priority}
+        advert_int 1
+        virtual_ipaddress {
+          ${vip}/16
+        }
+        track_script {
+          chk_nginx
+        }
+      }
+%{ endif }
   - path: /etc/nginx/conf.d/sgl.conf
     content: |
       # Static assets only (css, js, images). Pages and APIs carry per-user or per-second data and are never cached.
@@ -78,3 +106,6 @@ runcmd:
   - printf '[Service]\nLimitNOFILE=65535\n' > /etc/systemd/system/nginx.service.d/limits.conf
   - systemctl daemon-reload
   - systemctl restart nginx
+%{ if vip != "" }
+  - systemctl enable --now keepalived
+%{ endif }
