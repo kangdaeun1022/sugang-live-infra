@@ -43,13 +43,13 @@
 
 ## S1 이후 추가 대응: LB 장애
 
-S1 시험 때 LB는 1대여서 LB가 멈추면 서비스 전체가 멈췄다. 파드·노드 시험과 별도로, 오픈 중 LB가 죽는 경우를 이후에 다시 다뤘다. 시험 대상은 LB VM이 아니라 가상 IP를 가진 LB의 nginx 프로세스다.
+S1 시험 때 LB는 1대여서 LB가 멈추면 서비스 전체가 멈췄다. 파드·노드 시험과 별도로, 오픈 중 LB가 죽는 경우를 이후에 다시 다뤘다. 시험 대상은 가상 IP를 가진 LB의 nginx 프로세스(2회)와 그 LB VM의 네트워크 인터페이스(1회)다.
 
 | 항목 | 전 (LB 1대) | 후 (LB 2대, keepalived 가상 IP) |
 |---|---|---|
 | 장애 시 동작 | 서비스 전체 중단. 사람이 `terraform apply -replace=cloudstack_instance.lb` 실행 | 백업 LB가 가상 IP를 자동으로 이어받음 |
-| 복구 시간 | LB VM 생성 22 s(Terraform 기준, `docs/build.md`). 감지, 명령, nginx 기동 시간은 미측정 | 연속 실패 구간 3.5 s(1차), 2.3 s(2차) |
-| 시험 중 요청 실패 | 시험하지 않음 | 595건 중 38건, 628건 중 25건 (장애와 무관한 단발 실패 5건 포함) |
+| 복구 시간 | LB VM 생성 22 s(Terraform 기준, `docs/build.md`). 감지, 명령, nginx 기동 시간은 미측정 | 연속 실패 구간 3.5 s(1차), 2.3 s(2차), VM 네트워크 단절 3.0 s |
+| 시험 중 요청 실패 | 시험하지 않음 | 595건 중 38건, 628건 중 25건, 619건 중 4건 (장애와 무관한 단발 실패 6건 포함) |
 | 추가 비용 | 없음 | Small VM 1대, AWS 비교 월 $12 |
 
 Terraform 변경은 세 곳이다. `terraform/stack/lb.tf`에 `cloudstack_instance.lb2`를 추가했고 `lb_vip`가 있을 때만 만들어진다. `templates/lb.cloud-init.tftpl`에 keepalived 설정(VRRP id 187, 우선순위 150과 100, `systemctl is-active nginx` 검사)을 넣었다. `variables.tf`에 `lb_vip`를 추가했다. 적용 전에 `plan`에서 LB 자원만 바뀌는지(추가 2, 삭제 1) 확인했다.
@@ -60,8 +60,11 @@ Terraform 변경은 세 곳이다. `terraform/stack/lb.tf`에 `cloudstack_instan
 | 시각 기록 없음 | 검사 명령을 바꿔 두 LB 재생성 | 우선순위 150인 LB가 마스터가 되고 가상 IP에서 HTTP 200 |
 | 14:01 | 1차 전환 시험 | nginx 중지 뒤 연속 실패 3.5 s, 이후 백업 LB가 응답 |
 | 14:12 | 2차 전환 시험, 장애 중 가상 IP 소유자 기록 | 연속 실패 2.3 s, t=25 s에 가상 IP가 백업 LB에 있음 |
+| 17:17 | VM 네트워크 단절 첫 시험 | 장애는 걸렸지만(keepalived FAULT) 출력이 1초 타임아웃 실패들을 따로 쪼갬. 결과를 버리고 스크립트 수정(`ai-log.md` 24번) |
+| 17:20:21 | 가상 IP를 가진 LB의 `ens3`를 30초 동안 내림 | LB1 FAULT, 17:20:24 LB2 MASTER. 연속 실패 3.0 s(3건) |
+| 17:20:51 | 인터페이스 복구 | 3초 뒤 LB1이 가상 IP를 되찾음, 실패 없음 |
 
-범위는 이렇다. nginx 프로세스 장애만 시험했고, LB VM 자체를 멈추는 시험과 페이지·API 요청의 전환 중 오류율은 시험하지 않았다. 두 LB는 같은 네트워크에 있고, 가상 IP는 공유 /16의 미사용 주소를 직접 골라서 다른 학생 VM과 충돌할 수 있다. 원본: `evidence/failover/2026-12-11-1401-lb-failover.txt`, `2026-12-11-1412-lb-failover.txt`, 측정 스크립트 `scripts/lb-failover-test.sh`.
+범위는 이렇다. nginx 프로세스 장애와 VM 네트워크 단절을 시험했고, VM 전원을 끄는 시험과 페이지·API 요청의 전환 중 오류율은 시험하지 않았다. 두 LB는 같은 네트워크에 있고, 가상 IP는 공유 /16의 미사용 주소를 직접 골라서 다른 학생 VM과 충돌할 수 있다. 원본: `evidence/failover/2026-12-11-1401-lb-failover.txt`, `2026-12-11-1412-lb-failover.txt`, `2026-12-11-1720-lb-failover-link.txt`, 측정 스크립트 `scripts/lb-failover-test.sh`.
 
 ## 포스트모템
 - 영향: 개선 전에는 파드 1개 상실이 31초 전면 장애로 이어졌다. 수강신청 연습에서는 오픈 시점의 31초가 이벤트 전체에 해당한다.

@@ -1,0 +1,10 @@
+== LB failover test (link), VIP 10.0.11.221, LB VMs 10.0.13.82 and 10.0.11.209
+VIP owner before: 10.0.13.82 (backup 10.0.11.209)
+== probe: 70 s, one request per 100 ms; network interface of 10.0.13.82 down at t=10 s for 30 s
+requests 619, failed 4
+fault (link) began at t=11.9 s
+failure burst 1: t=13.1 s to t=16.1 s (3.0 s, 3 failed requests)
+failure burst 2: t=29.8 s to t=30.8 s (1.0 s, 1 failed requests)
+VIP owner during the failure (t=25 s): 10.0.11.209 (fault on 10.0.13.82)
+link restored by the VM timer at about t=42 s
+VIP owner after: 10.0.13.82

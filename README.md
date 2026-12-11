@@ -23,7 +23,7 @@
 | S1 파드 삭제 (개선 전 → 후) | 실패 16.34% (31초) → 0.00% | `scenarios/S1-failure.md` |
 | S1 워커 노드 불통 | 27,001건 중 1건 실패 (0.004%) | `evidence/s1/` |
 | 시점 복구 (PITR) | 같은 VM에서 71.5 KB 덤프·binlog 재생 1.5 s, 두 테이블 행 수 일치 | `evidence/backup/` |
-| LB 이중화 | LB 2대와 keepalived 가상 IP. 가상 IP를 가진 LB의 nginx를 멈춘 2회 시험에서 연속 실패 구간 3.5초와 2.3초 뒤 백업 LB가 같은 가상 IP로 응답(nginx 프로세스 장애만 시험, 단발 실패 5건은 원인 미확인). `lb_vip`를 비우면 LB 1대 구성 | `evidence/failover/` |
+| LB 이중화 | LB 2대와 keepalived 가상 IP. 가상 IP를 가진 LB의 nginx를 멈춘 2회 시험에서 연속 실패 3.5초와 2.3초, 그 LB VM의 네트워크를 끊은 시험에서 3.0초 뒤 백업 LB가 같은 가상 IP로 응답(VM 전원 차단은 미시험, 단발 실패 6건은 원인 미확인). `lb_vip`를 비우면 LB 1대 구성 | `evidence/failover/` |
 | 외부 백업과 복구 VM (Solid Cloud) | 부하 생성기 VM에 binlog를 실시간 전송해 두고, MySQL을 멈춘 뒤 그 복사본만으로 임시 VM에 복구. 3회 모두 RPO 0.000 s, 유실 0건, RTO 175.2 s, 167.7 s, 175.2 s. 이전 5초 주기 동기화 때는 2회 모두 신청 18건 유실 | `evidence/backup/2026-12-11-1628-offsite-restore.txt`, `-1635-`, `-1640-`, 이전: `2026-12-10-offsite-restore-run1.txt`, `-run2.txt` |
 | 새 DB·앱 복구 리허설 | 로컬 더미 데이터 기준 정상 응답 21.23초, 백업 시점 차이 2.58초, 백업 이후 쓰기 1건 유실 | `evidence/backup/2026-12-10-external-restore.txt` |
 | 비교 운영 비용 | AWS Lightsail 공식 월 정가 기준 VM 7대 $144/월 | `docs/operations.md` 4.5절 |
