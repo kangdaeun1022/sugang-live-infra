@@ -139,4 +139,10 @@ RTO에서 MySQL을 중지하는 데 걸린 시간과 장애 감지 시간은 제
 월간 이용자가 1,000명이면 $144 ÷ 1,000 = **$0.144/명**, 5,000명이면 **$0.0288/명**이다. LB 이중화 전 1대 구성은 $132($0.132/명)였다. 참가자 1,000명 라운드는 실측 피크를 선형으로 적용하면 약 3,000 req/s다. 읽기와 쓰기를 분리해 확대 시험한 뒤 LB, 좌석 쓰기 경로, 워커 순으로 투자 여부를 판단한다.
 
 ## 4.6 모니터링
-앱은 `/actuator/prometheus`로 지표를 낸다(클러스터 안에서만 접근). HPA는 metrics-server의 CPU를 읽는다(`kubectl top nodes`, `kubectl get hpa`로 확인, `evidence/k6/*.cpu.txt`). 시험 중 노드, 파드, DB(vmstat), 부하 생성기의 CPU를 5초 간격으로 저장한다. Prometheus/Grafana는 설치하지 않았고 시험별 CPU 샘플 파일을 근거로 썼다. 실서비스에서는 LB 연결 수(`/nginx_status`)와 5xx 비율 경보를 추가해야 한다(S2의 교훈).
+앱은 `/actuator/prometheus`로 지표를 낸다(클러스터 안에서만 접근). HPA는 metrics-server의 CPU를 읽는다(`kubectl top nodes`, `kubectl get hpa`로 확인, `evidence/k6/*.cpu.txt`). 시험 중 노드, 파드, DB(vmstat), 부하 생성기의 CPU를 5초 간격으로 저장한다. 이 문서의 성능 수치는 모두 이 시험별 CPU 샘플 파일이 근거다.
+
+모든 시험을 마친 뒤 `scripts/monitoring.sh`로 Prometheus와 Grafana(kube-prometheus-stack 96.2.0)를 클러스터에 설치했다. 기존 시험은 다시 하지 않았다. Grafana는 클러스터 내부 서비스로만 두고, 컨트롤 노드를 거친 SSH 터널과 `kubectl port-forward`로 연다. 익명 접근은 읽기 전용(Viewer)이다. 설치 뒤 50 VU 부하(1,259건, 실패 0건)를 걸자 sugang 파드 CPU 합계가 0.008코어에서 최대 0.056코어로 오르는 것이 Prometheus에 기록됐다. 정적 파일은 LB 캐시가 받아서 파드 부하는 작다. 수집 대상 중 kubelet, node-exporter, kube-state-metrics, apiserver는 정상이고, 컨트롤 플레인 구성요소와 kube-proxy는 노드 IP에서 연결이 거부돼 수집하지 못했다(원인 미조사). 원본: `evidence/monitoring/2026-12-11-grafana.txt`, 캡처 `evidence/monitoring/2026-12-11-grafana-sugang-pods.jpg`.
+
+![Grafana 파드 CPU·메모리 대시보드 (50 VU 부하, 22:04~22:11)](../evidence/monitoring/2026-12-11-grafana-sugang-pods.jpg)
+
+경보 규칙은 만들지 않았다. 실서비스에서는 LB 연결 수(`/nginx_status`)와 5xx 비율 경보를 추가해야 한다(S2의 교훈).

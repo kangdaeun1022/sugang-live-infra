@@ -5,8 +5,10 @@ Mermaid blocks are rendered by mermaid.js (pinned CDN version) inside headless C
 through pandoc to HTML and headless Chrome prints the PDF. Run from anywhere: python3 docs/build_report.py
 Use --no-pdf to only rebuild REPORT.md.
 """
+import io
 import re
 import subprocess
+import zipfile
 import sys
 import tempfile
 from pathlib import Path
@@ -37,7 +39,7 @@ LIMITS = """# 10. 한계와 향후 과제
 | 컨트롤 플레인, DB 단일 구성 | 수용 위험 | DB 복제본, HA 컨트롤 플레인 (쿼터와 비용) |
 | LB 두 대가 같은 네트워크, 가상 IP를 수동 지정 | 가상 IP 충돌 가능, 영역 장애는 못 막음 | 영역을 나눈 배치와 가상 IP 예약 |
 | 외부 복사가 시험 스크립트로만 이뤄짐 | 상시 예약 없음 | cron 등으로 주기 복사, 큰 데이터로 RTO 재측정 |
-| 모니터링 | Prometheus/Grafana 미설치, 시험별 CPU 샘플로 대체 | LB 연결 수와 5xx 경보 추가 |
+| 모니터링 | 시험 후 Prometheus/Grafana 설치, 경보 규칙과 LB·DB 지표 수집은 없음 | LB 연결 수와 5xx 경보 추가 |
 | 부하 생성기 1 vCPU | 500 VU가 측정 상한 | 부하 생성기 증설로 1,000 VU 이상 측정 |
 | 반복성 | 500 VU 지연이 시험마다 흔들림 | 같은 조건으로 5회 이상 반복해 분산 보고 |
 | 워커 IP 수동 입력 | 공급자 제약 | CloudStack API로 조회하는 스크립트 |
@@ -81,6 +83,36 @@ SLO_RESULT = """## 6.2 달성 결과
 
 500명의 지연 SLO는 일관되게 지키지 못했다. 원인은 좌석 한 행에 걸리는 `UPDATE` 직렬화이고 앱을 바꾸지 않고는 풀지 못했다.
 """
+
+
+def make_reference_docx(path: Path) -> None:
+    """Patch pandoc's default reference.docx: A4 page, Korean language, gridded compact tables."""
+    default = subprocess.run(["pandoc", "--print-default-data-file", "reference.docx"],
+                             check=True, capture_output=True).stdout
+    border = "".join(f'<w:{s} w:val="single" w:sz="4" w:space="0" w:color="999999"/>'
+                     for s in ("top", "left", "bottom", "right", "insideH", "insideV"))
+    patches = {
+        "word/styles.xml": [
+            ('w:eastAsia="zh-CN"', 'w:eastAsia="ko-KR"'),
+            ('<w:sz w:val="24" />\n        <w:szCs w:val="24" />', '<w:sz w:val="21" />\n        <w:szCs w:val="21" />'),
+            ('<w:qFormat />\n    <w:tblPr>',
+             '<w:qFormat />\n    <w:pPr><w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/></w:pPr>'
+             '<w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>\n    <w:tblPr>'),
+            ('<w:tblInd w:w="0" w:type="dxa" />', f'<w:tblInd w:w="0" w:type="dxa" /><w:tblBorders>{border}</w:tblBorders>'),
+        ],
+        "word/document.xml": [
+            ("</w:footnotePr>", '</w:footnotePr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" '
+             'w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>'),
+        ],
+    }
+    with zipfile.ZipFile(io.BytesIO(default)) as src, zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            data = src.read(item)
+            for old, new in patches.get(item.filename, []):
+                text = data.decode()
+                assert text.count(old) == 1, f"reference.docx patch target changed: {item.filename}: {old[:40]}"
+                data = text.replace(old, new).encode()
+            dst.writestr(item, data)
 
 
 def main() -> None:
@@ -158,7 +190,9 @@ def main() -> None:
         (DOCS / "REPORT.pdf").write_bytes(pdf.read_bytes())
         print("REPORT.pdf written")
         # Word copy for convenience; PDF and Markdown are the submitted formats.
-        subprocess.run(["pandoc", str(out / "r.md"), "-f", "gfm", "-t", "docx",
+        ref = out / "ref.docx"
+        make_reference_docx(ref)
+        subprocess.run(["pandoc", str(out / "r.md"), "-f", "gfm", "-t", "docx", "--reference-doc", str(ref),
                         "--resource-path", str(DOCS), "-o", str(DOCS / "REPORT.docx")], check=True)
         print("REPORT.docx written")
 

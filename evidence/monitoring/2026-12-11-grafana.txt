@@ -1,0 +1,45 @@
+Prometheus + Grafana via scripts/monitoring.sh (kube-prometheus-stack 96.2.0), 2026-12-11 KST
+Grafana: ClusterIP only, opened through ssh -L + kubectl port-forward; anonymous Viewer
+
+== pods (namespace monitoring)
+mon-grafana-6c6549bbcc-8b9k7 3/3 Running
+mon-kube-prometheus-stack-operator-5f95b6548f-xmmpz 1/1 Running
+mon-kube-state-metrics-58678c8cff-2v7tc 1/1 Running
+mon-prometheus-node-exporter-9w88r 1/1 Running
+mon-prometheus-node-exporter-b7sq5 1/1 Running
+mon-prometheus-node-exporter-s4gw7 1/1 Running
+mon-prometheus-node-exporter-zg9z8 1/1 Running
+prometheus-mon-kube-prometheus-stack-prometheus-0 2/2 Running
+
+== scrape targets by job (health)
+apiserver: up x1
+coredns: up x2
+kube-controller-manager: down x1
+kube-etcd: down x1
+kube-proxy: down x4
+kube-scheduler: down x1
+kube-state-metrics: up x1
+kubelet: up x12
+mon-grafana: up x1
+mon-kube-prometheus-stack-operator: up x1
+mon-kube-prometheus-stack-prometheus: up x2
+node-exporter: up x4
+(down: scrape got 'connection refused' on the node IPs for control-plane components and kube-proxy; cause not investigated, app and node metrics unaffected)
+
+== load: ./scripts/run-load.sh grafana-50vu 50, 22:06:44-22:08:02 KST, 1259 requests, 0 failed (evidence/k6/2026-12-11-grafana-50vu.json)
+== sum(rate(container_cpu_usage_seconds_total{namespace="sugang",container!=""}[1m])), cores, 15 s step
+22:06:00 0.008
+22:06:15 0.008
+22:06:30 0.009
+22:06:45 0.008
+22:07:00 0.014
+22:07:15 0.038
+22:07:30 0.048
+22:07:45 0.029
+22:08:00 0.031
+22:08:15 0.056
+22:08:30 0.05
+22:08:45 0.043
+22:09:00 0.008
+
+Screenshot: evidence/monitoring/2026-12-11-grafana-sugang-pods.jpg (dashboard Kubernetes / Compute Resources / Namespace (Pods), 22:04-22:11 KST)
