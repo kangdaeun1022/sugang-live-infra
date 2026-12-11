@@ -601,50 +601,50 @@ VPN에서 서비스 화면은 HTTP 200, LB의 관리 지표 경로는 HTTP 404�
 
 # 9. AI 활용
 
-## 9.1 AI에게 준 지침
-- Written down in `CLAUDE.md` at the repository root, which the tool reads at the start of every session.
-- Specs first: course handout (grading rubric), W9-W14 lab PDFs, existing sugang-live docs.
-- Every Terraform change must pass `terraform fmt`, `validate`, then a human-read `plan` before `apply`.
-- apply / destroy / -replace are run by me, in my terminal. Secrets only via env vars and macOS Keychain, never pasted to the AI. Exception: for the cache test I told the AI to run the load tests and the LB `-replace` itself; it read the `plan` summary (1 to add, 1 to destroy) first and loaded the keys from the Keychain without printing them.
+## AI에게 준 작업 규칙
+- 저장소 루트의 `CLAUDE.md`에 적어 두었고, 도구가 세션을 시작할 때마다 이 파일을 읽는다.
+- 스펙을 먼저 준다: 과제 안내서(채점 기준), W9~W14 실습 PDF, 기존 sugang-live 문서.
+- 모든 Terraform 변경은 `terraform fmt`, `validate`를 통과하고, 사람이 읽은 `plan`을 거친 뒤에 `apply`한다.
+- apply, destroy, -replace는 기본적으로 내가 내 터미널에서 실행한다. 비밀 값은 환경변수와 macOS Keychain으로만 넘기고 AI 대화에 붙여 넣지 않는다. 예외로 캐시 시험과 LB 교체는 AI에게 실행을 맡겼다. 이때도 AI가 `plan` 요약(추가, 변경, 삭제 수)을 먼저 읽어 LB 자원만 바뀌는지 확인한 뒤 적용하게 했고, 키는 Keychain에서 읽되 값은 출력하지 않게 했다. 결과는 커밋과 증거 파일로 다시 확인했다.
 
-## 9.2 AI가 한 일
-Drafted Terraform (cluster, DB VM, LB VM), cloud-init templates, Kubernetes manifests, helper scripts, and read the course PDFs to match their patterns.
+## AI가 한 일
+Terraform(클러스터, DB VM, LB VM), cloud-init 템플릿, Kubernetes 매니페스트, 보조 스크립트의 초안을 쓰고, 수업 PDF를 읽어 그 패턴에 맞췄다.
 
-## 9.3 AI의 실수와 발견 방법
-1. First smoke test used an isolated network + port forwarding. The W9 lab uses the Shared Network over VPN. Caught by reading the W9 PDF before any apply; rewrote the code.
-2. Read "파일에넣어둠" as "keys are in a file". I meant the W9-W14 lecture PDFs. Caught when the AI could not find any key file; I clarified.
-3. DB root_disk_size = 30 in code, but the platform reports 20. `plan` showed "forces replacement" for a VM that did not need it. Fixed the code to 20.
-4. Wrote the MySQL override as 99-sgl.cnf. It loads before mysqld.cnf, so bind-address stayed 127.0.0.1 and the pods got "Connection refused". Caught from pod logs + `ss -ltn`; renamed to zz-sgl.cnf.
-5. Assumed changing user_data in place would re-run cloud-init. It does not. The Nginx LB kept its broken config until the VM was replaced.
-6. Left a world-readable copy of the Kubernetes admin config in /tmp on the control node after a failed cleanup. Noticed from the `rm` error, deleted at once.
-7. Blamed the LB first when ssh/curl timed out; the real cause was my VPN being down. `ping` showed 100% loss.
-8. Told me to run `terraform apply ... | tail` in a tab without TF_VAR_* env vars. Terraform then waited on a hidden `var.api_key` prompt for 9+ minutes. Found by `ps` (process in S+ state) and the LB VM staying unchanged in the console. Fix: load keys from Keychain in the same command and use `-input=false` so a missing variable fails at once.
-9. Guessed the 500-VU failures came from the DB or from the 1-vCPU load generator. Added DB and loadgen CPU sampling first; both were low (DB 29 %, loadgen 14 %). The real cause was Nginx `worker_connections 768` / 1024 open files, found from k6 `EOF` errors and the LB log.
-10. Fixed the LB limits and declared the 500-VU problem solved. The next run failed again (502 `no live upstreams`): `max_fails=2` with a 1 s connect timeout took all nodes out at once during a connect burst. Caught by reading the LB error log, not by trusting the previous green run.
-11. Added Hikari pool 30, 6 pre-warmed pods and an admission limit as "improvements" without a control run. Repeated runs varied 2.9 s to 10 s on apply p95, so none of them is proven. Wrote them up as not proven (evidence/05) and reverted the admission limit.
-12. Ran `sed -i` in macOS style from Linux habit; it failed, and the `&&` chain skipped the deploy, so the "concurrency 8" test ran with the old value 0. Caught by printing the env var inside the pod before measuring.
-13. Added a NetworkPolicy that allowed only the VM network 10.0.0.0/16 to port 8080 and called the security fix done after a 200 on `/battle`. At 300 rps 24 % of requests failed: kube-proxy forwards node-to-node hops with a pod/tunnel source address (192.168.0.0/16), which the policy dropped. Caught by the failure rate jump versus the 150 rps run and the LB log (`upstream timed out`). Fix: also allow 192.168.0.0/16; rerun: 0 failures at 300 and 600 rps. Lesson: a single curl is not a test of a network rule.
-14. Wrote the first node-failure test as `systemctl stop containerd kubelet`; it reported 0 errors. Containers keep running when containerd stops, so nothing failed. Then dropped NodePort traffic with an iptables INPUT rule: also no effect, because kube-proxy DNATs in PREROUTING before INPUT. Only the `raw/PREROUTING` drop caused a real fault. Both invalid runs are kept in evidence/s1/invalid-*.
-15. First point-in-time-recovery run restored the dump but replayed no binlog events and still looked "successful". `mysqlbinlog --database` is applied after `--rewrite-db`, so my filter dropped everything; the drill also polluted its own binlog. Caught by comparing restored row counts with the counts taken at the accident time.
+## AI가 틀린 곳과 내가 잡은 방법
+1. 첫 스모크 시험에서 격리 네트워크와 포트 포워딩을 썼다. W9 실습은 VPN을 통한 Shared Network를 쓴다. apply 전에 W9 PDF를 읽다가 발견했고 코드를 다시 썼다.
+2. "파일에넣어둠"을 "키가 파일에 있다"로 이해했다. 내 뜻은 W9~W14 강의 PDF였다. AI가 키 파일을 찾지 못했을 때 드러났고 내가 바로잡았다.
+3. 코드에는 DB `root_disk_size = 30`이었지만 플랫폼은 20으로 보고했다. 교체가 필요 없는 VM에 `plan`이 "forces replacement"를 보였다. 코드를 20으로 고쳤다.
+4. MySQL 설정 덮어쓰기 파일을 `99-sgl.cnf`로 만들었다. 이 파일이 `mysqld.cnf`보다 먼저 읽혀서 bind-address가 127.0.0.1로 남았고, 파드는 "Connection refused"를 받았다. 파드 로그와 `ss -ltn`으로 찾았고 `zz-sgl.cnf`로 이름을 바꿨다.
+5. user_data를 제자리에서 바꾸면 cloud-init이 다시 돈다고 가정했다. 다시 돌지 않는다. Nginx LB는 VM을 교체할 때까지 잘못된 설정을 유지했다.
+6. 정리에 실패한 뒤 컨트롤 노드 `/tmp`에 누구나 읽을 수 있는 Kubernetes 관리자 설정 사본을 남겼다. `rm` 오류를 보고 알아챘고 바로 지웠다.
+7. ssh와 curl이 타임아웃 났을 때 처음에는 LB를 의심했다. 실제 원인은 내 VPN이 끊긴 것이었다. `ping`이 100% 손실을 보였다.
+8. `TF_VAR_*` 환경변수가 없는 탭에서 `terraform apply ... | tail`을 실행하라고 안내했다. Terraform은 보이지 않는 `var.api_key` 입력 프롬프트에서 9분 넘게 기다렸다. `ps`(S+ 상태의 프로세스)와 콘솔에서 LB VM이 그대로인 것으로 찾았다. 해결: 같은 명령 안에서 Keychain에서 키를 불러오고, 변수가 없으면 바로 실패하도록 `-input=false`를 쓴다.
+9. 500 VU 실패의 원인을 DB나 1 vCPU 부하 생성기로 추측했다. 먼저 DB와 부하 생성기 CPU 수집을 넣었더니 둘 다 낮았다(DB 29%, 부하 생성기 14%). 실제 원인은 Nginx `worker_connections 768`과 열린 파일 한도 1024였고, k6 `EOF` 오류와 LB 로그에서 찾았다.
+10. LB 한도를 고친 뒤 500 VU 문제가 해결됐다고 선언했다. 다음 실행이 다시 실패했다(502 `no live upstreams`). `max_fails=2`와 연결 타임아웃 1초 때문에 연결이 몰리는 순간 모든 노드가 한꺼번에 빠졌다. 직전의 성공 결과를 믿지 않고 LB 오류 로그를 읽어서 잡았다.
+11. Hikari 풀 30, 미리 띄운 파드 6개, 동시 신청 상한을 대조 실행 없이 "개선"으로 넣었다. 반복 실행에서 신청 p95가 2.9초에서 10초까지 흔들려서 어느 것도 입증되지 않았다. 입증 못 함으로 기록했고(evidence/05) 동시 신청 상한은 되돌렸다.
+12. Linux 습관대로 macOS에서 `sed -i`를 실행했다. 명령이 실패해 `&&`로 이어진 배포가 건너뛰어졌고, "동시성 8" 시험이 이전 값 0으로 돌았다. 측정 전에 파드 안의 환경변수를 출력해서 잡았다.
+13. VM 네트워크 10.0.0.0/16에서 8080 포트로만 들어오게 하는 NetworkPolicy를 넣고, `/battle`이 200을 반환하자 보안 조치를 끝냈다고 했다. 300 rps에서 요청의 24%가 실패했다. kube-proxy가 노드 간 전달 시 파드/터널 출발지 주소(192.168.0.0/16)를 쓰는데 정책이 이를 막았다. 150 rps 실행보다 실패율이 급증한 것과 LB 로그(`upstream timed out`)로 잡았다. 해결: 192.168.0.0/16도 허용했고, 재실행에서 300 rps와 600 rps 모두 실패 0건이었다. 교훈: curl 한 번은 네트워크 규칙의 시험이 아니다.
+14. 첫 노드 장애 시험을 `systemctl stop containerd kubelet`으로 만들었고 오류 0건이 나왔다. containerd가 멈춰도 컨테이너는 계속 돌기 때문에 아무것도 실패하지 않았다. 다음에는 iptables INPUT 규칙으로 NodePort 트래픽을 막았지만 이것도 효과가 없었다. kube-proxy가 INPUT보다 앞선 PREROUTING에서 DNAT하기 때문이다. `raw/PREROUTING`에서 막았을 때만 실제 장애가 걸렸다. 두 무효 실행은 evidence/s1/invalid-*에 남겨 두었다.
+15. 첫 시점 복구(PITR) 실행은 덤프를 복원했지만 binlog 이벤트를 하나도 재생하지 않았는데도 "성공"처럼 보였다. `mysqlbinlog --database`는 `--rewrite-db` 뒤에 적용돼서 필터가 모든 이벤트를 버렸고, 시험 자체가 자기 binlog를 오염시켰다. 복원된 행 수를 사고 시점에 기록한 행 수와 비교해서 잡았다.
 
-16. Added `proxy_cache_path /var/cache/nginx/sgl` assuming nginx creates the directory. The Ubuntu package has no `/var/cache/nginx`, and nginx creates only the last path component, so after the first LB replacement nginx stayed down (`curl` returned 000). `nginx -t` on the rendered config had passed in Docker because that image has the directory. Caught from the curl result and `journalctl -u nginx` on the LB (`mkdir() failed (2: No such file or directory)`). Fix: `mkdir -p /var/cache/nginx` in the template, then replaced the LB again (33 s) instead of editing the running server.
+16. nginx가 디렉터리를 만들어 준다고 가정하고 `proxy_cache_path /var/cache/nginx/sgl`을 넣었다. Ubuntu 패키지에는 `/var/cache/nginx`가 없고 nginx는 경로의 마지막 단계만 만들어서, 첫 LB 교체 뒤 nginx가 뜨지 않았다(`curl`이 000 반환). 렌더링한 설정의 `nginx -t`는 Docker에서 통과했는데, 그 이미지에는 디렉터리가 있었기 때문이다. curl 결과와 LB의 `journalctl -u nginx`(`mkdir() failed (2: No such file or directory)`)로 잡았다. 해결: 템플릿에 `mkdir -p /var/cache/nginx`를 넣고, 실행 중인 서버를 손으로 고치지 않고 LB를 다시 교체했다(33초).
 
-17. For the second LB the AI wrote the keepalived health check as `/usr/bin/pidof nginx`. Both LB VMs came up with nginx and keepalived active, but neither took the virtual IP: `journalctl -u keepalived` repeated `killall5: usage` because `pidof` is a link to `killall5` and failed under keepalived, so both nodes stayed in fault state. Caught by checking which VM held the VIP instead of trusting `apply complete`. Fix: `systemctl is-active --quiet nginx` as the check, then replaced both LB VMs again (43 s).
+17. 두 번째 LB의 keepalived 상태 검사를 `/usr/bin/pidof nginx`로 썼다. 두 LB VM 모두 nginx와 keepalived는 떴지만 어느 쪽도 가상 IP를 갖지 못했다. `journalctl -u keepalived`에 `killall5: usage`가 반복됐는데, `pidof`가 `killall5`의 링크라서 keepalived 안에서 실패했고 두 노드가 모두 장애 상태에 머물렀다. `apply complete`를 믿지 않고 어느 VM이 가상 IP를 가졌는지 확인해서 잡았다. 해결: 검사를 `systemctl is-active --quiet nginx`로 바꾸고 두 LB VM을 다시 교체했다(43초).
 
-18. In the off-site restore drill the AI computed RPO as "last commit in the copy to the outage" and printed 80 s. That interval includes idle time before the outage, so it is not the loss window. Caught because both runs lost the same 18 application rows even with fresh syncs; querying the source DB showed those rows were written about 5 s before the outage, after the last sync started (`evidence/backup/2026-12-10-offsite-restore-analysis.txt`). Fix: RPO is now the outage minus the start of the last successful sync, reported as one observation.
+18. 외부 복구 시험에서 AI가 RPO를 "복사본의 마지막 커밋부터 장애까지"로 계산해 80초를 출력했다. 이 구간에는 장애 전의 쉬는 시간이 들어 있어서 유실 구간이 아니다. 동기화가 최신이었는데도 두 시험에서 같은 신청 18건이 유실된 것을 보고 의심했다. 원본 DB를 조회해 보니 그 행들은 마지막 동기화가 시작된 뒤, 장애 약 5초 전에 쓰였다(`evidence/backup/2026-12-10-offsite-restore-analysis.txt`). 해결: RPO를 장애 시각에서 마지막 성공 동기화의 시작 시각을 뺀 값으로 바꾸고, 1회 관측값으로 보고한다.
 
-19. The first LB failover run printed only the first and last failed request, so it looked like a 36.8 s failure window. Caught because 22 failed requests at 100 ms intervals cannot fill 36.8 s. The output mixed the real switchover with single unrelated timeouts. Fix: the script groups failures into bursts, and the test was rerun (3.5 s and 2.3 s switchover bursts).
+19. 첫 LB 장애 전환 시험은 첫 실패와 마지막 실패만 출력해서 36.8초의 실패 구간처럼 보였다. 100 ms 간격의 실패 22건으로는 36.8초를 채울 수 없어서 의심했다. 출력에 실제 전환과 무관한 단발 타임아웃이 섞여 있었다. 해결: 스크립트가 실패를 구간별로 묶도록 고치고 시험을 다시 했다(전환 구간 3.5초, 2.3초).
 
-20. After adding the second LB, the AI only changed the default address in the test scripts to the VIP. The scripts also read nginx logs over SSH at that address, so they would read only the VM that held the VIP and miss the other LB's log. I caught it on review and fixed it myself: `scripts/lb-addresses.sh` sends HTTP to the VIP and collects logs from both physical LB addresses (commit `ab198d2`).
+20. 두 번째 LB를 추가한 뒤 AI는 시험 스크립트의 기본 주소만 가상 IP로 바꿨다. 스크립트는 같은 주소로 SSH 접속해 nginx 로그도 읽기 때문에, 가상 IP를 가진 VM의 로그만 읽고 다른 LB의 로그는 놓치게 된다. 내가 검토하다 발견해서 직접 고쳤다. `scripts/lb-addresses.sh`가 HTTP는 가상 IP로 보내고 로그는 두 LB의 물리 주소에서 모두 모은다(커밋 `ab198d2`).
 
-21. For the zero-sync case in the restore drill, the AI made the script print `nan` for RPO. That check ran after MySQL had already been stopped, so the outage would happen before the problem was known. I caught it on review and moved the check before the outage: the script now aborts without stopping MySQL when no off-site sync succeeded (commit `2805c0c`).
+21. 복구 시험에서 동기화가 0건인 경우를 처리하면서 AI는 RPO를 `nan`으로 출력하게 했다. 이 검사는 MySQL을 이미 멈춘 뒤에 돌아서, 문제를 알기 전에 장애가 먼저 일어난다. 내가 검토하다 발견해서 검사를 장애 전으로 옮겼다. 이제 외부 동기화가 한 번도 성공하지 않으면 스크립트는 MySQL을 멈추지 않고 중단한다(커밋 `2805c0c`).
 
-## 9.4 결과 검증 방법
-fmt/validate, plan read line by line, `kubectl get nodes`, pod logs, `ss -ltn` on the DB, curl through the LB, secret scan of the jar before pushing the image.
+## AI 결과를 확인한 방법
+fmt와 validate, `plan`을 한 줄씩 읽기, `kubectl get nodes`, 파드 로그, DB의 `ss -ltn`, LB를 거친 curl, 이미지를 올리기 전 jar의 비밀 값 검사.
 
-Codex reran S2 at 50 and 500 VU on the same stack and checked the completed iterations, HTTP counts, application outcomes and p95 against the saved k6 JSON. It also checked the PITR timer boundaries in the script, rendered the PDF, and ran actionlint and the security checks locally.
+Codex로 같은 스택에서 S2를 50 VU와 500 VU로 다시 실행하고, 완료된 반복 수, HTTP 요청 수, 신청 결과, p95를 저장된 k6 JSON과 대조했다. 스크립트의 PITR 타이머 경계도 확인했고, PDF를 렌더링했고, actionlint와 보안 검사를 로컬에서 돌렸다.
 
-For the final S2 run, Codex separated round preparation from the measured run, then checked the raw k6 counts and the MySQL seat totals. It compared the VM cost model with the official AWS price and billing pages, and timed an isolated restore from a synthetic backup until the recovered web page was served.
+마지막 S2 실행에서는 Codex로 라운드 준비와 측정 실행을 분리한 뒤, k6 원본 요청 수와 MySQL 좌석 합계를 확인했다. VM 비용 모델을 AWS 공식 가격표와 청구 페이지와 비교했고, 합성 백업으로 격리된 환경에서 복구해 복구된 웹 페이지가 응답할 때까지의 시간을 쟀다.
 
 
 # 10. 한계와 향후 과제
