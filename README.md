@@ -6,7 +6,7 @@
 
 - 우선순위: **성능과 확장 1위 / 가용성 2위** (근거: `docs/requirements.md`)
 - 앱은 과제 이전에 만든 기존 프로젝트이고 이번 과제의 산출물은 인프라 설계, 구축, 측정과 시나리오 대응이다. 외부 운영 서비스에는 부하를 주지 않았다.
-- 보고서: `docs/REPORT.md` (PDF: `docs/REPORT.pdf`)
+- 보고서: `docs/REPORT.md` (PDF: `docs/REPORT.pdf`, 참고용 Word 사본: `docs/REPORT.docx`)
 - 공개 저장소: https://github.com/kangdaeun1022/sugang-live-infra
 
 ## 구성도

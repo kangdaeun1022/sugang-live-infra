@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble docs/REPORT.md from the section files and render docs/REPORT.pdf.
+"""Assemble docs/REPORT.md from the section files and render docs/REPORT.pdf and docs/REPORT.docx.
 
 Mermaid blocks are rendered by mermaid.js (pinned CDN version) inside headless Chrome; the Markdown goes
 through pandoc to HTML and headless Chrome prints the PDF. Run from anywhere: python3 docs/build_report.py
@@ -157,6 +157,10 @@ def main() -> None:
         )
         (DOCS / "REPORT.pdf").write_bytes(pdf.read_bytes())
         print("REPORT.pdf written")
+        # Word copy for convenience; PDF and Markdown are the submitted formats.
+        subprocess.run(["pandoc", str(out / "r.md"), "-f", "gfm", "-t", "docx",
+                        "--resource-path", str(DOCS), "-o", str(DOCS / "REPORT.docx")], check=True)
+        print("REPORT.docx written")
 
 
 if __name__ == "__main__":
