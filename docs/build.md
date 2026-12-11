@@ -8,7 +8,7 @@
 | `data.tf` | 존(DKU), 템플릿(Ubuntu 24.04), 서비스 오퍼링(Small, Medium) 조회 |
 | `cluster.tf` | SSH 키쌍, CKS 클러스터(Kubernetes 1.32.5, 컨트롤 1 + 워커 `worker_count`) |
 | `db.tf` | MySQL VM (cloud-init: MySQL 설치, 설정, 사용자, ufw) |
-| `lb.tf` | Nginx LB VM (cloud-init: 업스트림, 연결 한도, `/actuator` 차단) |
+| `lb.tf` | Nginx LB VM, `lb_vip`가 있으면 두 번째 LB와 keepalived 가상 IP (cloud-init: 업스트림, 연결 한도, `/actuator` 차단) |
 | `loadgen.tf` | k6 부하 생성기 VM |
 | `outputs.tf` | `db_ip`, `lb_ip`, `loadgen_ip`, `k8s_control_ip` |
 | `templates/*.tftpl` | 세 VM의 cloud-init |

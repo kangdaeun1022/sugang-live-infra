@@ -55,7 +55,7 @@ variable "db_password" {
 }
 
 variable "worker_ips" {
-  description = "Worker node IPs behind the Nginx LB. Filled after the cluster exists (scripts/sync-lb.sh), because the provider does not expose them."
+  description = "Worker node IPs behind the Nginx LB. Filled after the cluster exists, because the provider does not expose them. Changing it needs both LB VMs replaced."
   type        = list(string)
   default     = []
 }

@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 MODE="${1:?pod|node}"; # Override with env vars after a rebuild (IPs change).
-CONTROL=${CONTROL:-10.0.11.30}; LOADGEN=${LOADGEN:-10.0.10.74}; LB=${LB_IP:-10.0.11.209}; WORKER=${WORKER:-10.0.11.169}
+CONTROL=${CONTROL:-10.0.11.30}; LOADGEN=${LOADGEN:-10.0.10.74}; LB=${LB_IP:-10.0.11.221}; WORKER=${WORKER:-10.0.11.169}
 SSHO="-o BatchMode=yes -o LogLevel=ERROR"
 OUT="evidence/s1/$(date +%F)-${MODE}"; mkdir -p evidence/s1
 scp -q $SSHO tests/k6/steady.js ubuntu@${LOADGEN}:/home/ubuntu/

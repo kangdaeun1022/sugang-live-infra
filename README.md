@@ -18,10 +18,10 @@
 | S1 파드 삭제 (개선 전 → 후) | 실패 16.34% (31초) → 0.00% | `scenarios/S1-failure.md` |
 | S1 워커 노드 불통 | 27,001건 중 1건 실패 (0.004%) | `evidence/s1/` |
 | 시점 복구 (PITR) | 같은 VM에서 71.5 KB 덤프·binlog 재생 1.5 s, 두 테이블 행 수 일치 | `evidence/backup/` |
-| LB 이중화 | LB 2대와 keepalived 가상 IP. 가상 IP를 가진 LB의 nginx를 멈추면 3.5초 뒤 백업 LB가 응답(요청 595건 중 실패 38건, 단발 3건 포함). `lb_vip`를 비우면 LB 1대 구성 | `evidence/failover/` |
+| LB 이중화 | LB 2대와 keepalived 가상 IP. 가상 IP를 가진 LB의 nginx를 멈춘 2회 시험에서 연속 실패 구간 3.5초와 2.3초 뒤 백업 LB가 같은 가상 IP로 응답(nginx 프로세스 장애만 시험, 단발 실패 5건은 원인 미확인). `lb_vip`를 비우면 LB 1대 구성 | `evidence/failover/` |
 | 외부 백업과 복구 VM (Solid Cloud) | 외부 복사본으로 임시 VM에 복구. MySQL 중지 완료부터 앱 응답 138.4 s와 156.8 s. 2차 시험에서 마지막 성공 동기화 시작부터 장애까지 6초를 한 번 관측. 두 시험 모두 신청 18건 유실 | `evidence/backup/2026-12-10-offsite-restore-run1.txt`, `-run2.txt`, `-analysis.txt` |
 | 새 DB·앱 복구 리허설 | 로컬 더미 데이터 기준 정상 응답 21.23초, 백업 시점 차이 2.58초, 백업 이후 쓰기 1건 유실 | `evidence/backup/2026-12-10-external-restore.txt` |
-| 비교 운영 비용 | AWS Lightsail 공식 월 정가 기준 VM 6대 $132/월 | `docs/operations.md` 4.5절 |
+| 비교 운영 비용 | AWS Lightsail 공식 월 정가 기준 VM 7대 $144/월 | `docs/operations.md` 4.5절 |
 | 정적 분석 | Trivy K8s 14건 → 2건, Gitleaks 0건, TFLint 0건 | `evidence/static/` |
 | 남은 병목 | 좌석 한 행 `UPDATE` 직렬화 (500 VU 신청 p95 1.68~10.5 s) | `evidence/05-load-tuning.md` |
 
@@ -65,10 +65,10 @@ terraform -chdir=terraform/stack plan -input=false
 terraform -chdir=terraform/stack apply -input=false
 ```
 
-콘솔에서 워커 IP를 확인해 `terraform/stack/terraform.tfvars`의 `worker_ips`에 입력한다. 처음 배포했거나 워커 IP가 바뀐 경우 LB를 다시 만든다.
+콘솔에서 워커 IP를 확인해 `terraform/stack/terraform.tfvars`의 `worker_ips`에 입력하고, `lb_vip`에 공유 네트워크의 미사용 주소를 적는다(비우면 LB 1대 구성). 처음 배포했거나 워커 IP나 `lb_vip`가 바뀐 경우 LB를 다시 만든다. 두 번째 LB가 같은 설정을 받아야 하므로 둘 다 교체한다. LB 1대 구성이면 첫 옵션만 쓴다.
 
 ```bash
-terraform -chdir=terraform/stack apply -replace=cloudstack_instance.lb -input=false
+terraform -chdir=terraform/stack apply -replace=cloudstack_instance.lb -replace='cloudstack_instance.lb2[0]' -input=false
 ```
 
 **3. 앱 배포**
@@ -87,17 +87,19 @@ printf 'Control node IP: '; read -r CONTROL
 
 ```bash
 LOADGEN="$(terraform -chdir=terraform/stack output -raw loadgen_ip)"
-LB_IP="$(terraform -chdir=terraform/stack output -raw lb_ip)"
+LB_IP="$(terraform -chdir=terraform/stack output -raw lb_vip)"  # 가상 IP
+[ -n "$LB_IP" ] || LB_IP="$(terraform -chdir=terraform/stack output -raw lb_ip)"  # LB 1대 구성
 DB="$(terraform -chdir=terraform/stack output -raw db_ip)"
 export CONTROL LOADGEN LB_IP DB
 RUN_ID="$(date +%H%M%S)"
 S2_FIXED=1 ./scripts/run-load.sh "s2-${RUN_ID}-50vu" 50
 S2_FIXED=1 ./scripts/run-load.sh "s2-${RUN_ID}-500vu" 500
 ./scripts/chaos-s1.sh pod
+./scripts/lb-failover-test.sh  # LB 2대일 때만
 ./scripts/backup-pitr-test.sh
 ```
 
-결과는 `evidence/k6`, `evidence/s1`, `evidence/backup`에 저장된다. 워커 불통 시험을 재현할 때는 `WORKER`에 대상 워커 IP를 지정해 내보낸 뒤 `./scripts/chaos-s1.sh node`를 실행한다.
+결과는 `evidence/k6`, `evidence/s1`, `evidence/failover`, `evidence/backup`에 저장된다. 워커 불통 시험을 재현할 때는 `WORKER`에 대상 워커 IP를 지정해 내보낸 뒤 `./scripts/chaos-s1.sh node`를 실행한다.
 
 S2는 라운드 생성만 별도 k6 실행으로 준비한다. 계측 실행은 참가자마다 HTTP 요청 22건을 보내며, 50 VU와 500 VU에서 각각 1,100건과 11,000건인지 k6가 검증한다.
 

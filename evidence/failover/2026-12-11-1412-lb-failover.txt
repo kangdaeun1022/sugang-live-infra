@@ -1,0 +1,11 @@
+== LB failover test, VIP 10.0.11.221, LB VMs 10.0.13.96 and 10.0.11.209
+VIP owner before: 10.0.13.96 (backup 10.0.11.209)
+== probe: 70 s, one request per 100 ms; stop nginx on 10.0.13.96 at t=10 s, start it again at t=40 s
+requests 628, failed 25
+nginx stopped at t=10.6 s
+failure burst 1: t=10.6 s to t=12.9 s (2.3 s, 23 failed requests)
+failure burst 2: t=23.5 s to t=23.5 s (0.0 s, 1 failed requests)
+failure burst 3: t=46.2 s to t=46.2 s (0.0 s, 1 failed requests)
+VIP owner during the failure (t=25 s): 10.0.11.209 (nginx stopped on 10.0.13.96)
+nginx started again at t=40.5 s
+VIP owner after: 10.0.13.96

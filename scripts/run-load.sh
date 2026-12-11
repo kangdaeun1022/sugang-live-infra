@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 LABEL="${1:?label}"; VUS="${2:?vus}"; shift 2
 # IPs come from terraform output / console; override with env vars after a rebuild.
-CONTROL=${CONTROL:-10.0.11.30}; LOADGEN=${LOADGEN:-10.0.10.74}; LB=http://${LB_IP:-10.0.11.209}
+CONTROL=${CONTROL:-10.0.11.30}; LOADGEN=${LOADGEN:-10.0.10.74}; LB=http://${LB_IP:-10.0.11.221}
 OUT="evidence/k6/$(date +%F)-${LABEL}"
 SSHO=(-o BatchMode=yes -o LogLevel=ERROR)
 TARGET="ubuntu@${LOADGEN}"

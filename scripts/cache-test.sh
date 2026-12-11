@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 LABEL="${1:?label}"; RATE="${2:-400}"
-CONTROL=${CONTROL:-10.0.11.30}; LOADGEN=${LOADGEN:-10.0.10.74}; LB_IP=${LB_IP:-10.0.11.209}
+CONTROL=${CONTROL:-10.0.11.30}; LOADGEN=${LOADGEN:-10.0.10.74}; LB_IP=${LB_IP:-10.0.11.221}
 OUT="evidence/k6/$(date +%F)-${LABEL}"
 SSHO=(-o BatchMode=yes -o LogLevel=ERROR)
 TARGET="ubuntu@${LOADGEN}"; LBVM="ubuntu@${LB_IP}"
