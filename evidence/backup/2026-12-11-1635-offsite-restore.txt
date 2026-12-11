@@ -1,0 +1,43 @@
+== 0. preparation (not timed)
+Plan: 1 to add, 0 to change, 0 to destroy.
+source DB 10.0.10.27, off-site copy on 10.0.10.74 (live binlog stream), app image kangdaeun/sugang-live:0.2.0, 50 VU write load
+== 1. full dump to the load generator VM, then start the live binlog stream
+dump seconds: 0.8
+d5334eb33e9ea13ba5669e965845cebd4db987dc5b1092194e733dbb4776d32f  /var/backups/sgl-offsite/full.sql.gz
+binlog stream running from binlog.000037
+== 2. write load (k6) and marker writer, binlog streamed live
+    http_req_failed................: 0.00%  0 out of 1459
+saved evidence/k6/2026-12-11-offsite-writes.json and .cpu.txt, .db-vmstat.txt, .loadgen-vmstat.txt
+== 3. outage: stop MySQL on the DB VM while the marker writer is still inserting
+markers counted just before the stop command: 1638
+outage time (DB VM clock, epoch): 1796974628.320
+== 4. recovery VM from the off-site copy only (source DB is down)
+terraform apply seconds: 29.1  (recovery VM 10.0.13.96)
+active
+active
+image-present
+ssh and cloud-init ready after (from outage) seconds: 147.1
+off-site copy transferred seconds: 1.4
+== 5. restore dump + binlog, start the app
+binlog start: binlog.000037 668
+LAST_EVENT_EPOCH=1796974628
+RESTORED_APP=549
+RESTORED_PART=1713
+RESTORED_MARK=1638
+RESTORED_MARK_LAST=1796974628.216
+restore seconds: 11.4
+== 6. wait for the restored app
+restored app /battle HTTP 200
+== 7. truth: start the source MySQL again and count what it had committed
+== result
+RTO (MySQL stop completion to restored app HTTP 200, VM creation included): 167.7 s
+RPO (last marker committed on the source minus last marker in the restored copy): 0.000 s
+outage timestamp (taken just before the stop command) minus last committed marker: 0.104 s
+markers inserted after the pre-stop count, before the stop: 0
+rows on source after restart / restored (application): 549 / 549  lost 0
+rows on source after restart / restored (participant): 1713 / 1713  lost 0
+rows on source after restart / restored (drill_marker): 1638 / 1638  lost 0
+== cleanup: destroy the recovery VM
+
+Destroy complete! Resources: 1 destroyed.
+stream stopped and stream user dropped by the exit trap

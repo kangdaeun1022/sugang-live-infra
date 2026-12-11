@@ -24,7 +24,7 @@
 | S1 워커 노드 불통 | 27,001건 중 1건 실패 (0.004%) | `evidence/s1/` |
 | 시점 복구 (PITR) | 같은 VM에서 71.5 KB 덤프·binlog 재생 1.5 s, 두 테이블 행 수 일치 | `evidence/backup/` |
 | LB 이중화 | LB 2대와 keepalived 가상 IP. 가상 IP를 가진 LB의 nginx를 멈춘 2회 시험에서 연속 실패 구간 3.5초와 2.3초 뒤 백업 LB가 같은 가상 IP로 응답(nginx 프로세스 장애만 시험, 단발 실패 5건은 원인 미확인). `lb_vip`를 비우면 LB 1대 구성 | `evidence/failover/` |
-| 외부 백업과 복구 VM (Solid Cloud) | 외부 복사본으로 임시 VM에 복구. MySQL 중지 완료부터 앱 응답 138.4 s와 156.8 s. 2차 시험에서 마지막 성공 동기화 시작부터 장애까지 6초를 한 번 관측. 두 시험 모두 신청 18건 유실 | `evidence/backup/2026-12-10-offsite-restore-run1.txt`, `-run2.txt`, `-analysis.txt` |
+| 외부 백업과 복구 VM (Solid Cloud) | 부하 생성기 VM에 binlog를 실시간 전송해 두고, MySQL을 멈춘 뒤 그 복사본만으로 임시 VM에 복구. 3회 모두 RPO 0.000 s, 유실 0건, RTO 175.2 s, 167.7 s, 175.2 s. 이전 5초 주기 동기화 때는 2회 모두 신청 18건 유실 | `evidence/backup/2026-12-11-1628-offsite-restore.txt`, `-1635-`, `-1640-`, 이전: `2026-12-10-offsite-restore-run1.txt`, `-run2.txt` |
 | 새 DB·앱 복구 리허설 | 로컬 더미 데이터 기준 정상 응답 21.23초, 백업 시점 차이 2.58초, 백업 이후 쓰기 1건 유실 | `evidence/backup/2026-12-10-external-restore.txt` |
 | 비교 운영 비용 | AWS Lightsail 공식 월 정가 기준 VM 7대 $144/월 | `docs/operations.md` 4.5절 |
 | 정적 분석 | Trivy K8s 14건 → 2건, Gitleaks 0건, TFLint 0건 | `evidence/static/` |
@@ -76,6 +76,12 @@ terraform -chdir=terraform/stack apply -input=false
 terraform -chdir=terraform/stack apply -replace=cloudstack_instance.lb -replace='cloudstack_instance.lb2[0]' -input=false
 ```
 
+DB는 데이터를 지키려고 다시 만들지 않는다(`ignore_changes = [user_data]`). 처음 만들 때 `worker_ips`가 비어 있었다면 DB의 3306은 10.0.0.0/16에 열려 있으니, 아래 스크립트로 워커와 부하 생성기만 허용하게 좁힌다. SSH는 `admin_cidr`(기본 10.0.0.10/32, VPN 게이트웨이)에서만 받는다.
+
+```bash
+./scripts/db-firewall.sh
+```
+
 **3. 앱 배포**
 
 콘솔에서 컨트롤 노드 IP를 확인한다.
@@ -112,7 +118,7 @@ S2는 라운드 생성만 별도 k6 실행으로 준비한다. 계측 실행은 
 
 새 DB와 앱 복구를 연습하려면 `mysql:8.0`과 `kangdaeun/sugang-live:0.2.0` 이미지를 받은 뒤 `./scripts/restore-drill.sh`를 실행한다. 리허설은 로컬 Docker와 더미 데이터에서 수행된다.
 
-Solid Cloud에서 외부 백업과 복구 VM 시험을 하려면 키를 Keychain에서 불러온 터미널에서 `./scripts/offsite-restore-drill.sh`를 실행한다. DB VM의 덤프와 binlog를 부하 생성기 VM에 복사하고, 쓰기 부하 중 DB의 MySQL을 멈춘 뒤 `terraform/restore`로 임시 VM을 만들어 그 복사본만으로 복구한다. 결과는 `evidence/backup/<날짜-시각>-offsite-restore.txt`에 저장된다. 스크립트는 `plan`이 임시 VM 한 대 추가인지 확인하고, 쓰기 부하 중 성공한 동기화 기록이 0건이면 MySQL 중지 전에 종료한다. 복구를 마치면 임시 VM을 삭제하고 원본 MySQL을 다시 시작한다.
+Solid Cloud에서 외부 백업과 복구 VM 시험을 하려면 키를 Keychain에서 불러온 터미널에서 `./scripts/offsite-restore-drill.sh`를 실행한다. DB VM의 덤프를 부하 생성기 VM에 복사하고 binlog를 실시간으로 전송한다. 쓰기 중에 DB의 MySQL을 멈추고, `terraform/restore`로 임시 VM을 만들어 그 복사본만으로 복구한다. 결과는 `evidence/backup/<날짜-시각>-offsite-restore.txt`에 저장된다. 스크립트는 `plan`이 임시 VM 한 대 추가인지 확인하고, 전송 프로세스가 뜨지 않으면 MySQL 중지 전에 종료한다. 복구를 마치면 원본 MySQL을 다시 켜서 행 수를 대조하고, 임시 VM과 복제 전용 계정을 지운다.
 
 **5. 정적 분석과 정책**
 ```bash

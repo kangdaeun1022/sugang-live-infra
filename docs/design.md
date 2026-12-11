@@ -4,7 +4,7 @@
 
 ![구성도. 원본은 docs/diagrams/architecture.drawio](../evidence/figures/fig-architecture.png)
 
-- 네트워크: 모든 VM이 Solid Cloud의 Shared Network(10.0.0.0/16)에 있고 OpenVPN으로 접근한다. 공인 IP와 포트포워딩은 쓰지 않는다. Shared Network는 학생 전원이 공유하므로 L2/L3 격리를 직접 만들 수 없다. 이 위험은 방화벽(ufw), SSH 키 전용, NetworkPolicy로 줄이고 보안 장에서 수용 위험으로 기록한다.
+- 네트워크: 모든 VM이 Solid Cloud의 Shared Network(10.0.0.0/16)에 있고 OpenVPN으로 접근한다. 공인 IP와 포트포워딩은 쓰지 않는다. Shared Network는 학생 전원이 공유하므로 L2/L3 격리를 직접 만들 수 없다. 그래서 접근 경로를 방화벽으로 나눴다. 사용자 요청은 LB 가상 IP의 80번으로만 들어오고, LB는 워커 NodePort로, 앱 파드는 워커 주소로 DB 3306에 간다. 관리 접속(SSH)은 VPN 게이트웨이에서 DB와 LB로만 열고, DB 3306은 워커와 부하 생성기 외에는 막았다(7.2절). 남는 위험은 보안 장에서 수용 위험으로 기록한다.
 - Terraform 루트: `terraform/stack` (K8s 클러스터, DB, LB, loadgen), `terraform/smoke` (VM 한 대로 하는 재생성 시험).
 - K8s 리소스: Namespace, ConfigMap, Secret(스크립트로 생성, 저장소에 없음), Deployment, Service(NodePort), HPA, PDB, NetworkPolicy (`k8s/app.yaml`).
 

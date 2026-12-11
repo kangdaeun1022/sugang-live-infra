@@ -8,7 +8,7 @@ sugang-live(수강신청 정각 몰림 연습 서비스)를 Solid Cloud에 올�
 
 수강신청 연습 사이트는 정각 한 시점에 접속이 몰리는 서비스라 성능과 확장을 1순위, 가용성을 2순위로 놓았다. Terraform으로 Kubernetes 클러스터(4노드), Nginx 로드밸런서 VM 2대(keepalived 가상 IP로 이중화), MySQL VM, 부하 생성기 VM을 만들고 앱을 배포했다. 앱은 과제 전에 만든 기존 프로젝트이고 이번 과제에서 새로 한 일은 인프라 설계, 구축, 측정, 시나리오 대응이다.
 
-500명이 정각에 몰리는 시험에서 처음 6.32%가 실패했다. 원인은 LB 연결 한도(768)였고, 한도를 올리자 실패가 0%가 됐다. 이때 전체 p95는 1.94초, 오픈 1초 구간 요청률은 1,509 req/s였다. S2 최종 계측에서는 50 VU에서 500 VU로 늘리자 전체 HTTP 요청이 1,100건에서 11,000건으로 정확히 10배가 됐다. 실패는 0건과 0건, 500 VU 전체 p95는 907 ms였다. 정적 파일은 LB에서 캐시해서 같은 요청 24,001건 중 12건만 앱 파드에 닿았고, 파드 CPU 합계는 평균 701m에서 16m로 줄었다. 장애 시험(S1)에서는 파드가 1개일 때 파드 삭제로 31초 동안 요청 16.34%가 실패했고, 파드를 3개 이상 두고 PDB를 걸자 0%가 됐다. 워커 노드를 막아도 27,001건 중 1건만 실패했다. 같은 DB VM에서 71.5KB 덤프와 binlog를 재생하는 데 1.5초가 걸렸다. 비교한 두 테이블의 행 수(951/3,295)는 사고 시점과 같았다. Solid Cloud에서는 덤프와 binlog를 부하 생성기 VM에 복사해 두고 DB의 MySQL을 멈춘 뒤, 그 복사본만으로 임시 VM에 DB와 앱을 복구했다. MySQL 중지 완료부터 앱 응답까지 138.4초와 156.8초가 걸렸고, 두 시험 모두 신청 18건이 유실됐다. 2차 시험에서 마지막 성공 동기화 시작부터 장애까지 6초를 한 번 관측했다. 정적 분석은 Trivy K8s 14건을 2건으로 줄였고 Gitleaks와 TFLint는 0건이다.
+500명이 정각에 몰리는 시험에서 처음 6.32%가 실패했다. 원인은 LB 연결 한도(768)였고, 한도를 올리자 실패가 0%가 됐다. 이때 전체 p95는 1.94초, 오픈 1초 구간 요청률은 1,509 req/s였다. S2 최종 계측에서는 50 VU에서 500 VU로 늘리자 전체 HTTP 요청이 1,100건에서 11,000건으로 정확히 10배가 됐다. 실패는 0건과 0건, 500 VU 전체 p95는 907 ms였다. 정적 파일은 LB에서 캐시해서 같은 요청 24,001건 중 12건만 앱 파드에 닿았고, 파드 CPU 합계는 평균 701m에서 16m로 줄었다. 장애 시험(S1)에서는 파드가 1개일 때 파드 삭제로 31초 동안 요청 16.34%가 실패했고, 파드를 3개 이상 두고 PDB를 걸자 0%가 됐다. 워커 노드를 막아도 27,001건 중 1건만 실패했다. 같은 DB VM에서 71.5KB 덤프와 binlog를 재생하는 데 1.5초가 걸렸다. 비교한 두 테이블의 행 수(951/3,295)는 사고 시점과 같았다. Solid Cloud에서는 덤프와 binlog를 부하 생성기 VM에 복사해 두고 DB의 MySQL을 멈춘 뒤, 그 복사본만으로 임시 VM에 DB와 앱을 복구했다. 5초 주기로 복사했을 때는 두 시험 모두 신청 18건이 유실됐다. binlog를 실시간으로 전송하게 바꾸자 3회 모두 유실 0건, RPO 0초였고, MySQL 중지 완료부터 앱 응답까지 167.7~175.2초가 걸렸다. 정적 분석은 Trivy K8s 14건을 2건으로 줄였고 Gitleaks와 TFLint는 0건이다.
 
 남은 문제는 신청 쓰기다. 신청 쓰기가 좌석 한 행에 직렬화돼서 500명일 때 신청 p95가 시험마다 1.68~10.5초로 흔들렸고, 앱을 바꾸지 않고는 줄이지 못했다. LB는 두 대와 가상 IP로 이중화했다. 컨트롤 플레인과 DB는 각각 한 대라 장애 시 수동 복구가 필요하다.
 
@@ -40,8 +40,8 @@ sugang-live(수강신청 정각 몰림 연습 서비스)를 Solid Cloud에 올�
 | 정합성 | 정원 초과 신청 0건, 정원만큼 SUCCESS | k6 `apply_result`: SUCCESS 합이 정원과 일치 |
 | 단일 파드 장애 | 사용자 영향 오류 **< 0.1%**, 복구 자동 | 파드 삭제 시험 (`evidence/s1`) |
 | 단일 워커 노드 장애 | 오류 **< 0.1%** | 노드 도달 불가 시험 (`evidence/s1`) |
-| RPO | **< 1분** (커밋된 쓰기 기준) | Solid Cloud 2차 시험에서 마지막 성공 동기화 시작부터 장애까지 6초를 한 번 관측(동기화 주기 5초, 신청 18건 유실). 1분 미만 목표의 반복 달성 여부는 미검증 |
-| RTO | DB 장애 후 서비스 복구 **< 10분** | Solid Cloud에서 MySQL 중지 완료부터 복구 앱 응답까지 138.4 s와 156.8 s (VM 생성 포함). MySQL 서비스를 멈춰 장애를 흉내 냈고 DB VM 삭제 시험은 안 함 |
+| RPO | **< 1분** (커밋된 쓰기 기준) | binlog 실시간 전송으로 바꾼 뒤 Solid Cloud 복구 시험 3회 모두 RPO 0.000 s, 유실 0건(장애 0.1초 전까지 쓴 행 포함). 주기 동기화(5초) 때는 신청 18건 유실. MySQL 정상 중지 시험이며 VM 강제 종료는 미시험 |
+| RTO | DB 장애 후 서비스 복구 **< 10분** | Solid Cloud에서 MySQL 중지 완료부터 복구 앱 응답까지 주기 동기화 시험 138.4 s와 156.8 s, 실시간 전송 시험 175.2 s, 167.7 s, 175.2 s (VM 생성 포함). MySQL 서비스를 멈춰 장애를 흉내 냈고 DB VM 삭제 시험은 안 함 |
 
 ## 1.4 규모 산정
 - 측정 기준: 참가자 1명이 한 라운드에서 보내는 요청 수 약 28개 (500 VU 시험에서 14,009 요청 ÷ 500명, 대기실 상태 조회 포함).
@@ -62,7 +62,7 @@ sugang-live(수강신청 정각 몰림 연습 서비스)를 Solid Cloud에 올�
 
 ![구성도. 원본은 docs/diagrams/architecture.drawio](../evidence/figures/fig-architecture.png)
 
-- 네트워크: 모든 VM이 Solid Cloud의 Shared Network(10.0.0.0/16)에 있고 OpenVPN으로 접근한다. 공인 IP와 포트포워딩은 쓰지 않는다. Shared Network는 학생 전원이 공유하므로 L2/L3 격리를 직접 만들 수 없다. 이 위험은 방화벽(ufw), SSH 키 전용, NetworkPolicy로 줄이고 보안 장에서 수용 위험으로 기록한다.
+- 네트워크: 모든 VM이 Solid Cloud의 Shared Network(10.0.0.0/16)에 있고 OpenVPN으로 접근한다. 공인 IP와 포트포워딩은 쓰지 않는다. Shared Network는 학생 전원이 공유하므로 L2/L3 격리를 직접 만들 수 없다. 그래서 접근 경로를 방화벽으로 나눴다. 사용자 요청은 LB 가상 IP의 80번으로만 들어오고, LB는 워커 NodePort로, 앱 파드는 워커 주소로 DB 3306에 간다. 관리 접속(SSH)은 VPN 게이트웨이에서 DB와 LB로만 열고, DB 3306은 워커와 부하 생성기 외에는 막았다(7.2절). 남는 위험은 보안 장에서 수용 위험으로 기록한다.
 - Terraform 루트: `terraform/stack` (K8s 클러스터, DB, LB, loadgen), `terraform/smoke` (VM 한 대로 하는 재생성 시험).
 - K8s 리소스: Namespace, ConfigMap, Secret(스크립트로 생성, 저장소에 없음), Deployment, Service(NodePort), HPA, PDB, NetworkPolicy (`k8s/app.yaml`).
 
@@ -452,6 +452,29 @@ RTO에서 MySQL을 중지하는 데 걸린 시간과 장애 감지 시간은 제
 
 범위는 이렇다. DB VM을 삭제한 것이 아니라 MySQL 서비스를 멈춘 시험이다. 외부 복사는 시험 스크립트가 했고 상시 예약 작업은 없다. 데이터 확인은 행 수 대조까지만 했고 데이터 양이 작다(덤프 33KB). 원본: `evidence/backup/2026-12-10-offsite-restore-run1.txt`, `-run2.txt`, `-analysis.txt`.
 
+#### 조치: binlog 실시간 전송으로 바꾼 뒤 3회 재시험
+
+유실 18건의 원인은 복사 방식이었다. 5초마다 binlog를 묶어 보내면, 마지막 동기화가 시작된 뒤에 커밋된 쓰기는 복사본에 없다. 그래서 부하 생성기가 `mysqlbinlog --read-from-remote-server --raw --stop-never`로 DB의 binlog를 실시간으로 받게 바꿨다. 커밋이 생길 때마다 바로 복사된다. 이 연결에는 시험마다 새로 만드는 복제 전용 계정(`REPLICATION SLAVE`, 부하 생성기 주소 한정, 무작위 비밀번호)을 쓰고, 시험이 끝나면 지운다. DB 방화벽은 3306을 워커와 부하 생성기에만 열어 둔다.
+
+검증 방법도 바꿨다. 이전 시험은 k6가 끝난 뒤 장애를 걸어서, 장애 순간에는 쓰기가 없었다. 이번에는 DB VM에서 0.1초마다 표식 행(`drill_marker`)을 넣는 쓰기를 장애 직전까지 돌렸다. 장애 시점의 정답은 복구가 끝난 뒤 원본 MySQL을 다시 켜서 셌다. 원본 디스크에는 중지 전에 커밋된 행만 남기 때문이다. RPO는 원본에 마지막으로 커밋된 표식 행 시각에서 복구본의 마지막 표식 행 시각을 뺀 값이다.
+
+| 지표 | 1회 (16:28) | 2회 (16:35) | 3회 (16:40) |
+|---|---:|---:|---:|
+| MySQL 중지 완료부터 복구 앱 응답까지 (RTO, VM 생성 포함) | 175.2 s | 167.7 s | 175.2 s |
+| 임시 VM 생성 (`terraform apply`) | 37.1 s | 29.1 s | 21.9 s |
+| 덤프와 binlog 복구 | 9.7 s | 11.4 s | 11.9 s |
+| RPO (원본 마지막 커밋 표식 − 복구본 마지막 표식) | 0.000 s | 0.000 s | 0.000 s |
+| 장애 시각 − 원본 마지막 커밋 표식 | 기록 형식 다름 | 0.104 s | 0.086 s |
+| `live_application` (원본 / 복구) | 531 / 531 | 549 / 549 | 567 / 567 |
+| `live_participant` (원본 / 복구) | 1,662 / 1,662 | 1,713 / 1,713 | 1,764 / 1,764 |
+| `drill_marker` (원본 / 복구) | 911 / 911 | 1,638 / 1,638 | 2,330 / 2,330 |
+| 유실 | 0건 | 0건 | 0건 |
+| 같은 시험의 k6 쓰기 부하 실패 | 0 / 1,659 | 0 / 1,459 | 0 / 1,309 |
+
+세 번 모두 장애 직전(0.1초 이내)까지 쓴 행이 복구본에 있었고 유실은 0건이었다. RPO 목표(1분 미만)를 3회 연속 만족했다. RTO는 167.7~175.2초로 목표(10분 미만) 안이다. 1회 시험의 장애 시각은 정수 초로 기록해서 마지막 표식과의 차이를 정확히 쓸 수 없었고, 2회부터 밀리초로 고쳤다.
+
+범위는 이렇다. MySQL을 정상 중지한 시험이라, 중지 직전 커밋이 전송될 시간이 있었다. VM이 갑자기 꺼지면 비동기 전송의 마지막 몇 건은 유실될 수 있다. k6 부하는 장애 5초 전에 끝났고, 장애 순간의 쓰기는 표식 쓰기다. 실시간 전송은 시험 스크립트가 켜고 끄며, 상시 서비스로 두지는 않았다. 원본: `evidence/backup/2026-12-11-1628-offsite-restore.txt`, `-1635-`, `-1640-`.
+
 ### 별도 환경에서 새 DB와 앱 복구
 
 로컬 Docker에서 실습과 같은 앱 이미지(`kangdaeun/sugang-live:0.2.0`)와 MySQL 8.0.45로 복구를 리허설했다. 더미 과목을 한 건 저장한 후 DB 컨테이너 밖 호스트 파일로 백업(11,744바이트)했다. 백업 직후 더미 과목을 한 건 추가하고 원본 앱과 DB를 중지했다. 이어서 빈 DB를 생성해 백업을 가져오고, 새 앱이 복구된 과목 화면을 HTTP 200과 예상 제목으로 반환할 때까지 측정했다.
@@ -507,15 +530,19 @@ RTO에서 MySQL을 중지하는 데 걸린 시간과 장애 감지 시간은 제
 | 비밀 관리 | API 키와 DB 비밀번호는 macOS Keychain에 두고 `TF_VAR_*` 환경변수로만 전달한다. `*.tfvars`, `*.tfstate`, `*.plan`, kubeconfig, `.env`는 `.gitignore`로 제외한다. | `.gitignore`, `variables.tf` (`sensitive = true`) |
 | 정책 강제 | 이름에 key/password/secret/token이 있는 변수는 `sensitive = true`가 아니면 실패하는 Conftest 규칙 | `policy/terraform.rego`, `evidence/static/07-conftest.txt` |
 | K8s Secret | `scripts/create-secret.sh`가 환경변수에서 읽어 ssh 표준입력으로 `kubectl create secret`에 전달한다. 파일과 셸 기록에 값이 남지 않는다. | `scripts/create-secret.sh` |
-| SSH | cloud-init에서 `ssh_pwauth: false`, 공개키만 등록 | `terraform/stack/templates/*.tftpl` |
-| DB 접근 | MySQL은 `10.0.%` 사용자만 허용하고 ufw로 3306을 10.0.0.0/16에만 연다 | `db.cloud-init.tftpl` |
+| SSH | cloud-init에서 `ssh_pwauth: false`, 공개키만 등록. DB와 LB VM은 ufw로 SSH를 VPN 게이트웨이(`admin_cidr`, 10.0.0.10/32)에서만 받는다. OpenVPN 접속은 모두 이 주소로 들어오므로 관리 경로는 VPN 하나다. | `terraform/stack/templates/*.tftpl`, `variables.tf` |
+| DB 접근 | ufw 기본 차단. 3306은 워커 노드 3대와 부하 생성기(binlog 외부 복사)에서만 받는다. MySQL 계정도 `10.0.%`로 제한 | `db.cloud-init.tftpl`, 실행 중인 DB에는 `scripts/db-firewall.sh`, 실측 `evidence/security/2026-12-11-1556-db-firewall.txt` |
 | LB 노출면 | `/actuator/*`는 404, `/nginx_status`는 10.0.0.0/16만 허용 | `lb.cloud-init.tftpl`, 실측: LB 경유 `/actuator/prometheus` 404 |
 | 컨테이너 | non-root(uid 10001), `readOnlyRootFilesystem`, capabilities 전부 drop, `allowPrivilegeEscalation: false`, seccomp RuntimeDefault, 서비스 어카운트 토큰 미마운트 | `k8s/app.yaml`, trivy 14건 → 2건 |
 | 네트워크 | NetworkPolicy로 앱 포트 8080 수신을 VM 대역과 클러스터 파드 대역에만 허용 | `k8s/app.yaml` |
 | 이미지 | 호스트에서 jar 빌드 후 런타임 이미지만 배포, 비밀 포함 여부를 푸시 전 검사 | `app/Dockerfile.runtime` |
 | 앱 쿠키 | HMAC 서명 쿠키, 서명 키는 K8s Secret에서 주입, HttpOnly, SameSite=Lax | `ParticipantCookie` |
 
-VPN에서 서비스 화면은 HTTP 200, LB의 관리 지표 경로는 HTTP 404였다. 실행 중인 DB 방화벽에는 공유망에서만 3306을 허용하는 규칙이 있고, 클러스터에 앱 인그레스 정책이 배포돼 있다. DB SSH는 방화벽에서 별도 관리 대역으로 제한되지 않았다. 검사 결과는 `evidence/static/09-access-runtime.txt`에 있다.
+VPN에서 서비스 화면은 HTTP 200, LB의 관리 지표 경로는 HTTP 404였다. 실행 중인 DB 방화벽에는 공유망에서만 3306을 허용하는 규칙이 있고, 클러스터에 앱 인그레스 정책이 배포돼 있다. 검사 결과는 `evidence/static/09-access-runtime.txt`에 있다.
+
+이후 DB와 LB의 접근을 좁혔다(`evidence/security/2026-12-11-1556-db-firewall.txt`). DB 방화벽은 기본 차단으로 바꾸고 SSH는 VPN 게이트웨이, 3306은 워커 3대와 부하 생성기만 허용했다. 적용 뒤 확인 결과는 다음과 같다. 부하 생성기에서 DB 3306은 열렸고, LB VM과 컨트롤 노드에서는 막혔다. LB VM과 부하 생성기에서 DB 22번도 막혔고, VPN을 거친 관리자 접속만 열렸다. 앱 파드의 DB 연결은 워커 3대 주소에서 각각 30개씩 유지됐다. 같은 시점에 가상 IP의 `/battle`은 HTTP 200이었고, 50 VU 부하에서 요청 1,309건이 모두 성공했다(`evidence/k6/2026-12-11-fw-check.json`). LB 2대는 같은 규칙(SSH만 제한, 80번과 VRRP는 유지)으로 다시 만들었고, 그 뒤 장애 전환 시험에서 2.6초 뒤 백업 LB가 응답했다(`evidence/failover/2026-12-11-1612-lb-failover.txt`).
+
+실행 중인 DB는 다시 만들지 않았다. cloud-init은 처음 한 번만 돌기 때문에 템플릿을 바꿔도 기존 VM에는 반영되지 않는다. 그래서 같은 규칙을 `scripts/db-firewall.sh`로 적용했고, `db.tf`에는 `ignore_changes = [user_data]`를 둬서 데이터가 있는 VM이 템플릿 변경 때문에 갱신 대상으로 잡히지 않게 했다. 적용 뒤 `terraform plan` 결과는 "No changes"였다.
 
 ## 7.3 정적 분석
 | 도구 | 대상 | 결과 | 조치 |
@@ -523,6 +550,7 @@ VPN에서 서비스 화면은 HTTP 200, LB의 관리 지표 경로는 HTTP 404�
 | `terraform fmt`, `validate` | `terraform/stack` | 통과 (`01-fmt-validate.txt`) | - |
 | TFLint | `terraform/stack` | 지적 0건 (`02-tflint.txt`) | - |
 | TFLint, Trivy config (LB 이중화 뒤 재검사) | `terraform/stack` (`lb2`, keepalived 템플릿, `lb_vip` 포함) | 둘 다 지적 0건 (`11-tflint-lb2.txt`, `12-trivy-lb2.txt`). tfvars와 state를 뺀 복사본을 검사 | - |
+| TFLint, Trivy config (방화벽 변경 뒤 재검사) | `terraform/` | 둘 다 지적 0건 | `13-tflint-firewall.txt`, `14-trivy-firewall.txt` |
 | Trivy config | Terraform 및 Kubernetes | v0.70.0에서 HIGH·CRITICAL 0건 (`08-ci-local.txt`) | CI의 Trivy Action을 v0.36.0 릴리스 커밋에 고정 |
 | Trivy config | `k8s/app.yaml` | **14건 (HIGH 3)** → **2건** (`03a-trivy-before.txt` → `03b-trivy-after.txt`) | securityContext, drop ALL, 읽기 전용 루트, seccomp, non-root |
 | Checkov | Terraform | CloudStack 공급자 전용 검사가 없어 결과 없음 (`04-checkov-terraform.txt`) | Trivy와 Conftest로 보완 |
@@ -546,10 +574,10 @@ VPN에서 서비스 화면은 HTTP 200, LB의 관리 지표 경로는 HTTP 404�
 ## 7.4 수용 위험
 | 위험 | 내용 | 완화 |
 |---|---|---|
-| Shared Network | 학생 전원이 같은 L2/L3에 있다. 격리를 직접 만들 수 없다. | ufw, SSH 키 전용, NetworkPolicy, MySQL 계정 대역 제한. 단 LB의 80번 포트는 같은 네트워크 모두에 열려 있다. |
+| Shared Network | 학생 전원이 같은 L2/L3에 있고 별도 관리망을 만들 수 없다. VPN 게이트웨이 주소도 다른 VPN 사용자와 같다. | ufw 기본 차단(DB), SSH는 VPN 게이트웨이만, 3306은 DB 클라이언트만, SSH 키 전용, NetworkPolicy, MySQL 계정 대역 제한. 단 LB의 80번 포트는 서비스 입구라 같은 네트워크 모두에 열려 있다. CKS 노드의 방화벽은 플랫폼이 관리한다. |
 | `--kubelet-insecure-tls` | metrics-server가 kubelet 인증서를 검증하지 않는다. 실습 클러스터의 자체 서명 인증서 때문이다(W12 실습서와 같은 옵션). | 실습 환경 한정. 상용은 인증서를 올바르게 구성. |
 | 평문 HTTP | TLS 없이 80번 포트만 쓴다. 쿠키 `Secure` 플래그를 끈 상태다(`APP_COOKIE_SECURE=false`). | 폐쇄망(VPN) 한정. 상용은 TLS 종단과 `Secure` 쿠키. |
-| 백업 위치 | 덤프와 binlog가 DB VM 디스크에 있고, 시험 때만 부하 생성기 VM에 복사한다. | 5.3절. 상시 복사 예약은 향후 과제. |
+| 백업 위치 | 덤프와 binlog가 DB VM 디스크에 있고, 시험 동안만 부하 생성기 VM에 덤프 복사와 binlog 실시간 전송을 한다. | 5.3절. 실시간 전송을 상시 서비스(systemd)로 두는 것은 향후 과제. |
 
 
 # 8. 비용과 확장
@@ -602,32 +630,32 @@ VPN에서 서비스 화면은 HTTP 200, LB의 관리 지표 경로는 HTTP 404�
 # 9. AI 활용
 
 ## AI에게 준 작업 규칙
-- 저장소 루트의 `CLAUDE.md`에 적어 두었고, 도구가 세션을 시작할 때마다 이 파일을 읽는다.
+- 저장소 루트의 `CLAUDE.md`에 적어 두었고 도구가 세션을 시작할 때마다 이 파일을 읽는다.
 - 스펙을 먼저 준다: 과제 안내서(채점 기준), W9~W14 실습 PDF, 기존 sugang-live 문서.
 - 모든 Terraform 변경은 `terraform fmt`, `validate`를 통과하고, 사람이 읽은 `plan`을 거친 뒤에 `apply`한다.
 - apply, destroy, -replace는 기본적으로 내가 내 터미널에서 실행한다. 비밀 값은 환경변수와 macOS Keychain으로만 넘기고 AI 대화에 붙여 넣지 않는다. 예외로 캐시 시험과 LB 교체는 AI에게 실행을 맡겼다. 이때도 AI가 `plan` 요약(추가, 변경, 삭제 수)을 먼저 읽어 LB 자원만 바뀌는지 확인한 뒤 적용하게 했고, 키는 Keychain에서 읽되 값은 출력하지 않게 했다. 결과는 커밋과 증거 파일로 다시 확인했다.
 
 ## AI가 한 일
-Terraform(클러스터, DB VM, LB VM), cloud-init 템플릿, Kubernetes 매니페스트, 보조 스크립트의 초안을 쓰고, 수업 PDF를 읽어 그 패턴에 맞췄다.
+Terraform(클러스터, DB VM, LB VM), cloud-init 템플릿, Kubernetes 매니페스트, 보조 스크립트의 초안을 쓰고 수업 PDF를 읽어 그 패턴에 맞췄다.
 
 ## AI가 틀린 곳과 내가 잡은 방법
-1. 첫 스모크 시험에서 격리 네트워크와 포트 포워딩을 썼다. W9 실습은 VPN을 통한 Shared Network를 쓴다. apply 전에 W9 PDF를 읽다가 발견했고 코드를 다시 썼다.
+1. 첫 스모크 시험에서 격리 네트워크와 포트 포워딩을 썼다. W9 실습은 VPN을 거치는 Shared Network를 쓴다. apply 전에 W9 PDF를 읽다가 발견했고 코드를 다시 썼다.
 2. "파일에넣어둠"을 "키가 파일에 있다"로 이해했다. 내 뜻은 W9~W14 강의 PDF였다. AI가 키 파일을 찾지 못했을 때 드러났고 내가 바로잡았다.
 3. 코드에는 DB `root_disk_size = 30`이었지만 플랫폼은 20으로 보고했다. 교체가 필요 없는 VM에 `plan`이 "forces replacement"를 보였다. 코드를 20으로 고쳤다.
 4. MySQL 설정 덮어쓰기 파일을 `99-sgl.cnf`로 만들었다. 이 파일이 `mysqld.cnf`보다 먼저 읽혀서 bind-address가 127.0.0.1로 남았고, 파드는 "Connection refused"를 받았다. 파드 로그와 `ss -ltn`으로 찾았고 `zz-sgl.cnf`로 이름을 바꿨다.
 5. user_data를 제자리에서 바꾸면 cloud-init이 다시 돈다고 가정했다. 다시 돌지 않는다. Nginx LB는 VM을 교체할 때까지 잘못된 설정을 유지했다.
 6. 정리에 실패한 뒤 컨트롤 노드 `/tmp`에 누구나 읽을 수 있는 Kubernetes 관리자 설정 사본을 남겼다. `rm` 오류를 보고 알아챘고 바로 지웠다.
-7. ssh와 curl이 타임아웃 났을 때 처음에는 LB를 의심했다. 실제 원인은 내 VPN이 끊긴 것이었다. `ping`이 100% 손실을 보였다.
-8. `TF_VAR_*` 환경변수가 없는 탭에서 `terraform apply ... | tail`을 실행하라고 안내했다. Terraform은 보이지 않는 `var.api_key` 입력 프롬프트에서 9분 넘게 기다렸다. `ps`(S+ 상태의 프로세스)와 콘솔에서 LB VM이 그대로인 것으로 찾았다. 해결: 같은 명령 안에서 Keychain에서 키를 불러오고, 변수가 없으면 바로 실패하도록 `-input=false`를 쓴다.
+7. ssh와 curl이 타임아웃 났을 때 처음에는 LB를 의심했다. 실제 원인은 내 VPN이 끊긴 것이었다. `ping` 손실이 100%였다.
+8. `TF_VAR_*` 환경변수가 없는 탭에서 `terraform apply ... | tail`을 실행하라고 안내했다. Terraform은 보이지 않는 `var.api_key` 입력 프롬프트에서 9분 넘게 기다렸다. `ps`(S+ 상태의 프로세스)와 콘솔에서 LB VM이 그대로인 것을 보고 찾았다. 해결: 같은 명령 안에서 Keychain에서 키를 불러오고, 변수가 없으면 바로 실패하도록 `-input=false`를 쓴다.
 9. 500 VU 실패의 원인을 DB나 1 vCPU 부하 생성기로 추측했다. 먼저 DB와 부하 생성기 CPU 수집을 넣었더니 둘 다 낮았다(DB 29%, 부하 생성기 14%). 실제 원인은 Nginx `worker_connections 768`과 열린 파일 한도 1024였고, k6 `EOF` 오류와 LB 로그에서 찾았다.
 10. LB 한도를 고친 뒤 500 VU 문제가 해결됐다고 선언했다. 다음 실행이 다시 실패했다(502 `no live upstreams`). `max_fails=2`와 연결 타임아웃 1초 때문에 연결이 몰리는 순간 모든 노드가 한꺼번에 빠졌다. 직전의 성공 결과를 믿지 않고 LB 오류 로그를 읽어서 잡았다.
 11. Hikari 풀 30, 미리 띄운 파드 6개, 동시 신청 상한을 대조 실행 없이 "개선"으로 넣었다. 반복 실행에서 신청 p95가 2.9초에서 10초까지 흔들려서 어느 것도 입증되지 않았다. 입증 못 함으로 기록했고(evidence/05) 동시 신청 상한은 되돌렸다.
 12. Linux 습관대로 macOS에서 `sed -i`를 실행했다. 명령이 실패해 `&&`로 이어진 배포가 건너뛰어졌고, "동시성 8" 시험이 이전 값 0으로 돌았다. 측정 전에 파드 안의 환경변수를 출력해서 잡았다.
-13. VM 네트워크 10.0.0.0/16에서 8080 포트로만 들어오게 하는 NetworkPolicy를 넣고, `/battle`이 200을 반환하자 보안 조치를 끝냈다고 했다. 300 rps에서 요청의 24%가 실패했다. kube-proxy가 노드 간 전달 시 파드/터널 출발지 주소(192.168.0.0/16)를 쓰는데 정책이 이를 막았다. 150 rps 실행보다 실패율이 급증한 것과 LB 로그(`upstream timed out`)로 잡았다. 해결: 192.168.0.0/16도 허용했고, 재실행에서 300 rps와 600 rps 모두 실패 0건이었다. 교훈: curl 한 번은 네트워크 규칙의 시험이 아니다.
+13. VM 네트워크 10.0.0.0/16에서 8080 포트로만 들어오게 하는 NetworkPolicy를 넣고, `/battle`이 200을 반환하자 보안 조치를 끝냈다고 했다. 300 rps에서 요청의 24%가 실패했다. kube-proxy가 노드 사이에서 전달할 때 파드/터널 출발지 주소(192.168.0.0/16)를 쓰는데 정책이 이를 막았다. 150 rps 실행보다 실패율이 급증한 것과 LB 로그(`upstream timed out`)로 잡았다. 해결: 192.168.0.0/16도 허용했고, 재실행에서 300 rps와 600 rps 모두 실패 0건이었다. 교훈: curl 한 번은 네트워크 규칙의 시험이 아니다.
 14. 첫 노드 장애 시험을 `systemctl stop containerd kubelet`으로 만들었고 오류 0건이 나왔다. containerd가 멈춰도 컨테이너는 계속 돌기 때문에 아무것도 실패하지 않았다. 다음에는 iptables INPUT 규칙으로 NodePort 트래픽을 막았지만 이것도 효과가 없었다. kube-proxy가 INPUT보다 앞선 PREROUTING에서 DNAT하기 때문이다. `raw/PREROUTING`에서 막았을 때만 실제 장애가 걸렸다. 두 무효 실행은 evidence/s1/invalid-*에 남겨 두었다.
 15. 첫 시점 복구(PITR) 실행은 덤프를 복원했지만 binlog 이벤트를 하나도 재생하지 않았는데도 "성공"처럼 보였다. `mysqlbinlog --database`는 `--rewrite-db` 뒤에 적용돼서 필터가 모든 이벤트를 버렸고, 시험 자체가 자기 binlog를 오염시켰다. 복원된 행 수를 사고 시점에 기록한 행 수와 비교해서 잡았다.
 
-16. nginx가 디렉터리를 만들어 준다고 가정하고 `proxy_cache_path /var/cache/nginx/sgl`을 넣었다. Ubuntu 패키지에는 `/var/cache/nginx`가 없고 nginx는 경로의 마지막 단계만 만들어서, 첫 LB 교체 뒤 nginx가 뜨지 않았다(`curl`이 000 반환). 렌더링한 설정의 `nginx -t`는 Docker에서 통과했는데, 그 이미지에는 디렉터리가 있었기 때문이다. curl 결과와 LB의 `journalctl -u nginx`(`mkdir() failed (2: No such file or directory)`)로 잡았다. 해결: 템플릿에 `mkdir -p /var/cache/nginx`를 넣고, 실행 중인 서버를 손으로 고치지 않고 LB를 다시 교체했다(33초).
+16. nginx가 디렉터리를 만들어 준다고 가정하고 `proxy_cache_path /var/cache/nginx/sgl`을 넣었다. Ubuntu 패키지에는 `/var/cache/nginx`가 없고 nginx는 경로의 마지막 단계만 만들어서 첫 LB 교체 뒤 nginx가 뜨지 않았다(`curl`이 000 반환). 렌더링한 설정의 `nginx -t`는 Docker에서 통과했는데, 그 이미지에는 디렉터리가 있었기 때문이다. curl 결과와 LB의 `journalctl -u nginx`(`mkdir() failed (2: No such file or directory)`)로 잡았다. 해결: 템플릿에 `mkdir -p /var/cache/nginx`를 넣고, 실행 중인 서버를 손으로 고치지 않고 LB를 다시 교체했다(33초).
 
 17. 두 번째 LB의 keepalived 상태 검사를 `/usr/bin/pidof nginx`로 썼다. 두 LB VM 모두 nginx와 keepalived는 떴지만 어느 쪽도 가상 IP를 갖지 못했다. `journalctl -u keepalived`에 `killall5: usage`가 반복됐는데, `pidof`가 `killall5`의 링크라서 keepalived 안에서 실패했고 두 노드가 모두 장애 상태에 머물렀다. `apply complete`를 믿지 않고 어느 VM이 가상 IP를 가졌는지 확인해서 잡았다. 해결: 검사를 `systemctl is-active --quiet nginx`로 바꾸고 두 LB VM을 다시 교체했다(43초).
 
@@ -639,12 +667,16 @@ Terraform(클러스터, DB VM, LB VM), cloud-init 템플릿, Kubernetes 매니�
 
 21. 복구 시험에서 동기화가 0건인 경우를 처리하면서 AI는 RPO를 `nan`으로 출력하게 했다. 이 검사는 MySQL을 이미 멈춘 뒤에 돌아서, 문제를 알기 전에 장애가 먼저 일어난다. 내가 검토하다 발견해서 검사를 장애 전으로 옮겼다. 이제 외부 동기화가 한 번도 성공하지 않으면 스크립트는 MySQL을 멈추지 않고 중단한다(커밋 `2805c0c`).
 
+22. LB 2대를 방화벽 규칙과 함께 다시 만든 뒤 장애 전환 시험이 "장애 중 가상 IP 주인: none"을 출력했다. 실패 구간은 2.2초로 끝났는데 주인이 없다는 결과는 앞뒤가 맞지 않았다. 백업 LB의 `journalctl -u keepalived`에는 같은 시각에 `Entering MASTER STATE`가 있었다. 원인은 AI가 쓴 시험 스크립트의 ssh 옵션이었다. 교체된 VM은 호스트 키가 새로 바뀌는데, 스크립트가 새 키를 받지 않아 주인 확인 ssh가 조용히 실패했다. 해결: ssh에 `StrictHostKeyChecking=accept-new`를 넣고, 잘못 측정된 결과 파일은 지운 뒤 다시 시험했다(2.6초, 장애 중 주인은 백업 LB).
+
+23. binlog 실시간 전송용 복제 계정을 `'sgl_repl'@'<부하 생성기 주소>'`로 만들고, 정리 단계에서는 `DROP USER IF EXISTS sgl_repl`로 지우게 했다. 주소를 빼면 `'sgl_repl'@'%'`만 가리켜서 실제 계정은 남는다. 첫 시험 뒤 `mysql.user`를 조회해 계정이 남은 것을 보고 잡았다. 해결: 정리 단계에서 주소까지 넣어 지우고, 시험이 끝날 때마다 계정 수가 0인지 확인했다. 같은 시험에서 복구 VM이 예전 LB 주소를 다시 받아 옛 호스트 키 때문에 SSH가 막힌 일도 있었다. 이것도 스크립트가 복구 VM을 만든 직후 옛 키를 지우게 고쳤다.
+
 ## AI 결과를 확인한 방법
 fmt와 validate, `plan`을 한 줄씩 읽기, `kubectl get nodes`, 파드 로그, DB의 `ss -ltn`, LB를 거친 curl, 이미지를 올리기 전 jar의 비밀 값 검사.
 
-Codex로 같은 스택에서 S2를 50 VU와 500 VU로 다시 실행하고, 완료된 반복 수, HTTP 요청 수, 신청 결과, p95를 저장된 k6 JSON과 대조했다. 스크립트의 PITR 타이머 경계도 확인했고, PDF를 렌더링했고, actionlint와 보안 검사를 로컬에서 돌렸다.
+Codex로 같은 스택에서 S2를 50 VU와 500 VU로 다시 실행하고, 완료된 반복 수, HTTP 요청 수, 신청 결과, p95를 저장된 k6 JSON과 대조했다. 스크립트의 PITR 타이머 경계도 확인했고 PDF를 렌더링했으며 actionlint와 보안 검사를 로컬에서 돌렸다.
 
-마지막 S2 실행에서는 Codex로 라운드 준비와 측정 실행을 분리한 뒤, k6 원본 요청 수와 MySQL 좌석 합계를 확인했다. VM 비용 모델을 AWS 공식 가격표와 청구 페이지와 비교했고, 합성 백업으로 격리된 환경에서 복구해 복구된 웹 페이지가 응답할 때까지의 시간을 쟀다.
+마지막 S2 실행에서는 Codex로 라운드 준비와 측정 실행을 분리한 뒤, k6 원본 요청 수와 MySQL 좌석 합계를 확인했다. VM 비용 모델을 AWS 공식 가격표와 청구 페이지와 비교했고 합성 백업으로 격리된 환경에서 복구해 복구된 웹 페이지가 응답할 때까지의 시간을 쟀다.
 
 
 # 10. 한계와 향후 과제

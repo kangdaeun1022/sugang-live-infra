@@ -1,0 +1,2 @@
+# tflint on terraform/stack after the firewall change (2026-12-11)
+exit=0

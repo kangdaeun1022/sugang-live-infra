@@ -1,0 +1,16 @@
+# trivy config on terraform/ after the firewall change (2026-12-11)
+Report Summary
+
+┌─────────┬───────────┬───────────────────┐
+│ Target  │   Type    │ Misconfigurations │
+├─────────┼───────────┼───────────────────┤
+│ restore │ terraform │         0         │
+├─────────┼───────────┼───────────────────┤
+│ smoke   │ terraform │         0         │
+├─────────┼───────────┼───────────────────┤
+│ stack   │ terraform │         0         │
+└─────────┴───────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
