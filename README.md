@@ -101,6 +101,8 @@ S2_FIXED=1 ./scripts/run-load.sh "s2-${RUN_ID}-500vu" 500
 
 결과는 `evidence/k6`, `evidence/s1`, `evidence/failover`, `evidence/backup`에 저장된다. 워커 불통 시험을 재현할 때는 `WORKER`에 대상 워커 IP를 지정해 내보낸 뒤 `./scripts/chaos-s1.sh node`를 실행한다.
 
+캐시·S1 시험은 이중화 구성에서 HTTP 요청을 VIP에 보내고, 로그 수집용 SSH는 Terraform 출력의 각 LB 물리 IP로 접속한다. 주소를 직접 지정할 때는 `LB_VIP`, `LB1_IP`, `LB2_IP`를 사용한다.
+
 S2는 라운드 생성만 별도 k6 실행으로 준비한다. 계측 실행은 참가자마다 HTTP 요청 22건을 보내며, 50 VU와 500 VU에서 각각 1,100건과 11,000건인지 k6가 검증한다.
 
 새 DB와 앱 복구를 연습하려면 `mysql:8.0`과 `kangdaeun/sugang-live:0.2.0` 이미지를 받은 뒤 `./scripts/restore-drill.sh`를 실행한다. 리허설은 로컬 Docker와 더미 데이터에서 수행된다.
