@@ -151,14 +151,16 @@ res_app="$(grep '^RESTORED_APP=' "$work/restore.txt" | cut -d= -f2)"
 res_part="$(grep '^RESTORED_PART=' "$work/restore.txt" | cut -d= -f2)"
 
 echo "== result"
-last_sync="$(tail -1 "$work/syncs.txt" | sed -E 's/.*started ([0-9]+),.*/\1/')"
+# no successful sync leaves an empty value; pass nan so the result block still prints and terraform destroy still runs
+last_sync="$(tail -1 "$work/syncs.txt" 2>/dev/null | sed -nE 's/.*started ([0-9]+),.*/\1/p')"
+last_sync="${last_sync:-nan}"
 python3 - "$t0" "$t_ok" "$t_fail" "$last_event" "$src_app" "$src_part" "$res_app" "$res_part" "$last_sync" <<'PY'
 import sys
 t0, t_ok, t_fail, last = map(float, sys.argv[1:5])
 sa, sp, ra, rp = map(int, sys.argv[5:9])
 last_sync = float(sys.argv[9])
 print(f"RTO (outage to restored app HTTP 200, VM creation included): {t_ok - t0:.1f} s")
-print(f"RPO (outage minus start of the last off-site sync): {t_fail - last_sync:.1f} s")
+print("RPO: no successful off-site sync was recorded" if last_sync != last_sync else f"RPO (outage minus start of the last off-site sync): {t_fail - last_sync:.1f} s")
 print(f"last commit in the copy was {t_fail - last:.1f} s before the outage (includes idle time)")
 print(f"rows at outage / restored (application): {sa} / {ra}  lost {sa - ra}")
 print(f"rows at outage / restored (participant): {sp} / {rp}  lost {sp - rp}")
