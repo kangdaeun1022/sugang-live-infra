@@ -26,6 +26,7 @@ Every third-party component used by this project, with version, license and sour
 | MySQL Server | 8.0.46 (Ubuntu 24.04 package) | GPL-2.0 | https://www.mysql.com |
 | MySQL Server (local recovery drill) | 8.0.45 (Docker `mysql:8.0` image at rehearsal time) | GPL-2.0 | https://hub.docker.com/_/mysql |
 | Nginx | 1.24.0 (Ubuntu 24.04 package) | BSD-2-Clause | https://nginx.org |
+| Keepalived | `1:2.2.8-1build2` in the Ubuntu 24.04 Noble archive (APT version unpinned) | [GPL-2.0-or-later](https://keepalived.org/#license) | [Ubuntu source package and copyright notice](https://packages.ubuntu.com/source/noble/keepalived), [upstream repository](https://github.com/acassen/keepalived) | runtime (installed by cloud-init for VRRP virtual IP failover on the Nginx LB VMs) |
 | k6 | 1.4.0 | AGPL-3.0 | https://github.com/grafana/k6 (used unmodified as a load tool; no network service is offered from it) |
 | Ubuntu Server | 24.04 | various (mostly GPL/MIT) | https://ubuntu.com |
 | Debian (CKS node image, platform supplied) | 11 | various | https://www.debian.org |
