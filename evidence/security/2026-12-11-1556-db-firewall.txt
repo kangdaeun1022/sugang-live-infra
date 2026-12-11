@@ -1,0 +1,41 @@
+== rules before
+Status: active
+
+     To                         Action      From
+     --                         ------      ----
+[ 1] 22/tcp                     ALLOW IN    Anywhere                  
+[ 2] 3306/tcp                   ALLOW IN    10.0.0.0/16               
+[ 3] 22/tcp (v6)                ALLOW IN    Anywhere (v6)             
+
+Rule added
+Rule added
+Rule added
+Rule added
+Rule added
+Rule deleted
+Rule deleted (v6)
+Rule deleted
+== rules after
+Status: active
+
+     To                         Action      From
+     --                         ------      ----
+[ 1] 22/tcp                     ALLOW IN    10.0.0.10                 
+[ 2] 3306/tcp                   ALLOW IN    10.0.11.124               
+[ 3] 3306/tcp                   ALLOW IN    10.0.11.135               
+[ 4] 3306/tcp                   ALLOW IN    10.0.11.169               
+[ 5] 3306/tcp                   ALLOW IN    10.0.10.74                
+
+== checks
+loadgen 10.0.10.74 (allowed) -> DB 3306: open
+LB 10.0.13.96 (not a DB client) -> DB 3306: blocked
+control 10.0.11.30 (not a DB client) -> DB 3306: blocked
+app connections to 3306 by source address (must be the worker nodes: 10.0.11.124 10.0.11.135 10.0.11.169):
+     30 10.0.11.124
+     30 10.0.11.135
+     30 10.0.11.169
+== SSH 22 checks
+ubuntu@10.0.13.96 -> DB 22: blocked
+ubuntu@10.0.10.74 -> DB 22: blocked
+VPN gateway (owner laptop) -> DB 22: open
+service via VIP /battle: 200

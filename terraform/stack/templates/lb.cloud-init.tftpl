@@ -93,6 +93,11 @@ write_files:
         }
       }
 runcmd:
+  # HTTP 80 and VRRP stay open to the shared network; only SSH is limited to the VPN gateway.
+  - ufw default allow incoming
+  - ufw allow from ${admin_cidr} to any port 22 proto tcp
+  - ufw deny 22/tcp
+  - ufw --force enable
   - rm -f /etc/nginx/sites-enabled/default
   # nginx creates only the last path component of proxy_cache_path, and the package has no /var/cache/nginx.
   # Without this the first start fails with mkdir() failed (2: No such file or directory).

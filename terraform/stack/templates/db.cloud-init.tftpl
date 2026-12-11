@@ -23,7 +23,11 @@ runcmd:
   - mysql -e "GRANT ALL ON sugang_live.* TO 'sugang'@'10.0.%'"
   - mkdir -p /var/backups/sgl
   # The Shared Network (10.0.0.0/16) is common to all students and cannot be isolated.
-  # Mitigation: SSH key only, 3306 limited to 10.0.0.0/16, strong password. See report (security).
-  - ufw allow 22/tcp
-  - ufw allow from 10.0.0.0/16 to any port 3306 proto tcp
+  # Mitigation: default deny, SSH only from the VPN gateway, 3306 only from the DB clients
+  # (worker nodes and the load generator once worker_ips is known). See report (security).
+  - ufw default deny incoming
+  - ufw allow from ${admin_cidr} to any port 22 proto tcp
+%{ for c in db_clients ~}
+  - ufw allow from ${c} to any port 3306 proto tcp
+%{ endfor ~}
   - ufw --force enable

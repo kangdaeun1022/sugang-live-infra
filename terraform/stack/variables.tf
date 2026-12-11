@@ -54,6 +54,12 @@ variable "db_password" {
   sensitive   = true
 }
 
+variable "admin_cidr" {
+  description = "Only source allowed to SSH into the DB and LB VMs. OpenVPN clients reach the shared network through the VPN gateway, so this is that gateway address."
+  type        = string
+  default     = "10.0.0.10/32"
+}
+
 variable "worker_ips" {
   description = "Worker node IPs behind the Nginx LB. Filled after the cluster exists, because the provider does not expose them. Changing it needs both LB VMs replaced."
   type        = list(string)

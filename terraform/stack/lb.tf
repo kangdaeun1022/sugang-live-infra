@@ -13,6 +13,7 @@ resource "cloudstack_instance" "lb" {
     ssh_public_key = trimspace(file(pathexpand(var.ssh_public_key_path)))
     upstreams      = length(var.worker_ips) > 0 ? var.worker_ips : [cloudstack_kubernetes_cluster.k8s.ip_address]
     nodeport       = var.nodeport
+    admin_cidr     = var.admin_cidr
     vip            = var.lb_vip
     priority       = 150
   })
@@ -34,6 +35,7 @@ resource "cloudstack_instance" "lb2" {
     ssh_public_key = trimspace(file(pathexpand(var.ssh_public_key_path)))
     upstreams      = length(var.worker_ips) > 0 ? var.worker_ips : [cloudstack_kubernetes_cluster.k8s.ip_address]
     nodeport       = var.nodeport
+    admin_cidr     = var.admin_cidr
     vip            = var.lb_vip
     priority       = 100
   })

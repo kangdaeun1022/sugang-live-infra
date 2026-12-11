@@ -10,7 +10,8 @@ TF="terraform -chdir=terraform/stack"
 VIP=${1:-$($TF output -raw lb_vip)}
 LB1=${2:-$($TF output -raw lb_ip)}
 LB2=${3:-$($TF output -raw lb2_ip)}
-SSHO=(-n -o BatchMode=yes -o LogLevel=ERROR)
+# accept-new: a replaced LB VM has a new host key; without it the owner check silently reads "none".
+SSHO=(-n -o BatchMode=yes -o LogLevel=ERROR -o StrictHostKeyChecking=accept-new)
 OUT="evidence/failover/$(date +%F-%H%M)-lb-failover.txt"
 mkdir -p evidence/failover
 
@@ -28,7 +29,7 @@ owner() { for h in "$LB1" "$LB2"; do ssh "${SSHO[@]}" "ubuntu@$h" "ip -o -4 addr
   python3 - "$VIP" "$MASTER" "$BACKUP" <<'PY'
 import subprocess, sys, time, urllib.request
 vip, master, backup = sys.argv[1:4]
-ssh = ["ssh", "-n", "-o", "BatchMode=yes", "-o", "LogLevel=ERROR"]
+ssh = ["ssh", "-n", "-o", "BatchMode=yes", "-o", "LogLevel=ERROR", "-o", "StrictHostKeyChecking=accept-new"]
 start = time.time()
 stop_at = start_at = None
 owner_during = None
