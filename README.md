@@ -9,6 +9,11 @@
 - 보고서: `docs/REPORT.md` (PDF: `docs/REPORT.pdf`)
 - 공개 저장소: https://github.com/kangdaeun1022/sugang-live-infra
 
+## 구성도
+![전체 구성: 사용자와 부하 생성기, Nginx LB 2대(keepalived 가상 IP), CKS 클러스터(컨트롤 1, 워커 3), MySQL VM](evidence/figures/fig-architecture.png)
+
+요청 흐름, 배포 흐름, 시나리오 대응 흐름은 `docs/design.md` 2.1~2.3절에 있다.
+
 ## 한눈에 보는 결과
 | 항목 | 결과 | 원본 |
 |---|---|---|
