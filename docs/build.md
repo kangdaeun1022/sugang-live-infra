@@ -14,7 +14,7 @@
 | `templates/*.tftpl` | 세 VM의 cloud-init |
 | `terraform.tfvars.example` | 값을 채울 예시 (실제 `terraform.tfvars`는 `.gitignore`) |
 
-- 서비스 이름에 학번을 접두사로 붙여(`name_prefix`) 같은 계정의 다른 자원과 섞이지 않게 한다.
+- `name_prefix`로 서비스 이름 앞에 학번을 붙여 같은 계정의 다른 자원과 구분한다.
 - VM은 Shared Network에 직접 붙인다(W9 실습 방식). `expunge = true`로 삭제 때 쿼터를 즉시 돌려준다.
 - `terraform fmt -check`와 `validate`는 통과한다(`evidence/static/01-fmt-validate.txt`).
 
@@ -31,7 +31,7 @@
 | apply (재생성) | 22.0 s |
 | destroy (최종) | 2 m 16 s |
 
-콘솔 조작 없이 코드만으로 재생성된다. 재생성하면 IP가 바뀐다(10.0.11.30 → 10.0.10.27). 그래서 어떤 설정에도 VM IP를 박지 않고 스크립트는 환경변수나 Terraform 출력에서 받는다.
+콘솔 조작 없이 코드만으로 재생성했다. 이 시험에서 IP가 바뀌었다(10.0.11.30 → 10.0.10.27). 재생성 후에는 Terraform 출력이나 환경변수로 스크립트의 기본 IP를 덮어쓴다.
 
 ### 전체 스택 (`terraform/stack`, `evidence/02-stack-apply.md`)
 
@@ -40,9 +40,9 @@
 | apply (CKS 클러스터 4 m 31 s, DB 38 s, LB 22 s) | 4 m 53 s |
 | LB 교체 (`-replace`) | 37.9 s, 이후 22 s |
 
-전체 재생성 시험 (destroy 후 apply부터 서비스 응답까지): REBUILD_RESULT
+LB 1대 구성을 대상으로 전체 재생성을 시험했다. REBUILD_RESULT
 
-배포한 서비스가 응답하는 화면이다(`evidence/screens/`, 재생성 전 클러스터에서 찍었고 재생성 후에는 같은 경로에서 200 응답과 k6 시험으로 확인했다). 주소창과 IP는 담지 않았다.
+아래는 재생성 전 클러스터에서 서비스가 응답하는 화면이다. 재생성 뒤에는 같은 경로에서 200 응답을 받고 k6 시험으로 다시 확인했다. 캡처는 `evidence/screens/`에 있으며 주소창과 IP는 담지 않았다.
 
 ![재생성 전 서비스 첫 화면](../evidence/screens/service-home.png) ![라운드 화면](../evidence/screens/service-battle.png)
 
@@ -59,4 +59,4 @@
 각 문제는 `ai-log.md`의 AI 실수 기록과 연결된다.
 
 ## 3.4 비밀 관리
-키와 비밀번호는 Keychain에서 환경변수로만 전달한다. Terraform 상태 파일에는 값이 남을 수 있어 `*.tfstate`를 `.gitignore`에 두고 제출물에서 제외한다. 앱 비밀(DB 비밀번호, 쿠키 서명 키)은 K8s Secret으로 만들고 저장소에 두지 않는다(`scripts/create-secret.sh`).
+키와 비밀번호는 Keychain에서 환경변수로만 전달한다. Terraform 상태 파일에는 값이 남을 수 있어 `*.tfstate`를 `.gitignore`에 두고 제출물에서 제외한다. 앱에서 쓰는 DB 비밀번호와 쿠키 서명 키는 `scripts/create-secret.sh`로 K8s Secret을 만들어 관리한다. 이 값들은 저장소에 두지 않는다.

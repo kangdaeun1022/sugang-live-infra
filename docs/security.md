@@ -19,11 +19,11 @@
 | 이미지 | 호스트에서 jar 빌드 후 런타임 이미지만 배포, 비밀 포함 여부를 푸시 전 검사 | `app/Dockerfile.runtime` |
 | 앱 쿠키 | HMAC 서명 쿠키, 서명 키는 K8s Secret에서 주입, HttpOnly, SameSite=Lax | `ParticipantCookie` |
 
-VPN에서 서비스 화면은 HTTP 200, LB의 관리 지표 경로는 HTTP 404였다. 실행 중인 DB 방화벽에는 공유망에서만 3306을 허용하는 규칙이 있고, 클러스터에 앱 인그레스 정책이 배포돼 있다. 검사 결과는 `evidence/static/09-access-runtime.txt`에 있다.
+방화벽 강화 전에는 VPN에서 서비스 화면이 HTTP 200, LB의 관리 지표 경로가 HTTP 404였다. 당시 DB 방화벽은 공유망 전체에 3306을 열어 뒀다. 클러스터에는 앱 인그레스 정책이 적용돼 있었다. 검사 결과는 `evidence/static/09-access-runtime.txt`에 있다.
 
-이후 DB와 LB의 접근을 좁혔다(`evidence/security/2026-12-11-1556-db-firewall.txt`). DB 방화벽은 기본 차단으로 바꾸고 SSH는 VPN 게이트웨이, 3306은 워커 3대와 부하 생성기만 허용했다. 적용 뒤 확인 결과는 다음과 같다. 부하 생성기에서 DB 3306은 열렸고, LB VM과 컨트롤 노드에서는 막혔다. LB VM과 부하 생성기에서 DB 22번도 막혔고, VPN을 거친 관리자 접속만 열렸다. 앱 파드의 DB 연결은 워커 3대 주소에서 각각 30개씩 유지됐다. 같은 시점에 가상 IP의 `/battle`은 HTTP 200이었고, 50 VU 부하에서 요청 1,309건이 모두 성공했다(`evidence/k6/2026-12-11-fw-check.json`). LB 2대는 같은 규칙(SSH만 제한, 80번과 VRRP는 유지)으로 다시 만들었고, 그 뒤 장애 전환 시험에서 2.6초 뒤 백업 LB가 응답했다(`evidence/failover/2026-12-11-1612-lb-failover.txt`).
+이후 DB와 LB의 접근을 좁혔다(`evidence/security/2026-12-11-1556-db-firewall.txt`). DB 방화벽은 기본 차단으로 바꾸고 SSH는 VPN 게이트웨이, 3306은 워커 3대와 부하 생성기만 허용했다. 방화벽을 적용한 뒤 부하 생성기에서는 DB 3306번 포트에 접속할 수 있었다. LB VM과 컨트롤 노드의 접속은 차단됐다. LB VM과 부하 생성기에서는 DB 22번 포트에 접속할 수 없었고 VPN을 거친 관리자 접속만 열렸다. 앱 파드의 DB 연결은 워커 3대 주소에서 각각 30개씩 유지됐다. 같은 시점에 가상 IP의 `/battle`은 HTTP 200이었고, 50 VU 부하에서 요청 1,309건이 모두 성공했다(`evidence/k6/2026-12-11-fw-check.json`). 같은 규칙으로 LB 2대를 다시 만들었다. SSH를 제한하고 80번과 VRRP는 그대로 뒀다. 장애 전환 재시험에서 실패 구간 2.6초와 백업 LB의 VIP 소유를 확인했다(`evidence/failover/2026-12-11-1612-lb-failover.txt`).
 
-실행 중인 DB는 다시 만들지 않았다. cloud-init은 처음 한 번만 돌기 때문에 템플릿을 바꿔도 기존 VM에는 반영되지 않는다. 그래서 같은 규칙을 `scripts/db-firewall.sh`로 적용했고, `db.tf`에는 `ignore_changes = [user_data]`를 둬서 데이터가 있는 VM이 템플릿 변경 때문에 갱신 대상으로 잡히지 않게 했다. 적용 뒤 `terraform plan` 결과는 "No changes"였다.
+실행 중인 DB는 다시 만들지 않았다. cloud-init은 처음 한 번만 돌기 때문에 템플릿을 바꿔도 기존 VM에는 반영되지 않는다. 기존 DB에는 `scripts/db-firewall.sh`로 같은 규칙을 적용했다. `db.tf`에는 `ignore_changes = [user_data]`를 두었다. 이 설정은 템플릿 변경 시 데이터를 담고 있는 VM을 갱신 대상에서 제외한다. 적용 뒤 Terraform이 관리하는 범위에서 `terraform plan`은 "No changes"였다. 실행 중인 DB의 UFW 규칙은 앞 문단의 실측 로그로 별도 확인했다.
 
 ## 7.3 정적 분석
 | 도구 | 대상 | 결과 | 조치 |

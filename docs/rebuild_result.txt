@@ -1,4 +1,4 @@
-2026-12-10에 destroy부터 서비스 응답까지 전 구간을 실제로 재생성했다(증거: `evidence/rebuild/`, `evidence/k6/2026-12-10-rebuild-*`).
+2026-12-10에 destroy를 시작한 뒤 apply를 거쳐 서비스가 응답할 때까지 시간을 쟀다. 측정 기록은 `evidence/rebuild/`와 `evidence/k6/2026-12-10-rebuild-*`에 있다.
 
 | 단계 | 소요 | 결과 |
 |---|---|---|
@@ -10,8 +10,8 @@
 | k6 50 VU 스모크 | 오류 0%, p95 311 ms | 1,209 요청 |
 | k6 200 VU | 오류 0%, p95 389 ms | 6,655 요청 (재생성 전 200 VU: 오류 0%, p95 435~684 ms) |
 
-- destroy 시작부터 서비스 200 응답까지 합계는 약 11~12분이다(사람이 명령을 치는 시간 포함).
+- destroy 시작부터 서비스 200 응답까지 약 11~12분이 걸렸다. 사람이 명령을 입력한 시간도 포함했다.
 - VM 4대의 IP가 재생성 후에도 같았다(DB 10.0.10.27, LB 10.0.11.209, loadgen 10.0.10.74, 컨트롤 10.0.11.30, 워커 .124/.135/.169). 그래서 `worker_ips` 변수를 다시 채울 필요가 없었다. 이 일치는 이번 실측에서만 확인했으며 보장되지 않는다.
 - LB 템플릿만으로 `max_fails=5`, `proxy_connect_timeout 3s`, `worker_connections 8192`가 적용됐다(`/etc/nginx/conf.d/sgl.conf`, `nginx.conf`에서 확인). 이전에 서버에서 직접 고친 설정이 코드와 일치함을 확인했다.
 - 발견한 재현 공백: 새 CKS 컨트롤 노드에는 cloud 계정의 kubeconfig와 kubectl 경로가 없다. 이전엔 수동으로 했던 단계를 `scripts/bootstrap-kubectl.sh`로 코드화했다.
-- LB의 cloud-init 상태는 `error`였다. nginx 패키지 설치 직후 설정 전에 한 번 시작에 실패하지만, 설정 적용 뒤 nginx는 active로 서비스한다(이전 LB 교체 때와 같은 현상).
+- 이전 LB 교체 때처럼 cloud-init 상태는 `error`였다. nginx는 패키지 설치 직후 설정이 들어가기 전에 한 번 기동에 실패했다. 설정을 적용한 뒤에는 active 상태로 요청을 처리했다.

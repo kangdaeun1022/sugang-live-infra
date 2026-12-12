@@ -19,28 +19,49 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 TITLE = """# 인프라 설계 및 구축 최종 과제 보고서
 
-sugang-live(수강신청 정각 몰림 연습 서비스)를 Solid Cloud에 올린 기록이다. 학번 32220018, 컴퓨터공학과. 소스와 증거는 README.md에 적은 저장소에 있다.
+sugang-live는 정각에 접속자가 몰리는 수강신청을 연습하는 서비스다. Solid Cloud에 이 서비스를 올린 과정을 정리했다. 학번 32220018, 컴퓨터공학과. 소스와 증거는 README.md에 적은 저장소에 있다.
 
 ---
 
 ## 0. 요약
 
-수강신청 연습 사이트는 정각 한 시점에 접속이 몰리는 서비스라 성능과 확장을 1순위, 가용성을 2순위로 놓았다. 작성자가 참여한 이전 팀 프로젝트를 컴퓨터공학과 학생회를 통해 신입생에게 배포해 보니, 2026년 활성 사용자 4.4천(Google Analytics)이 수강신청 시기 두 번에 몰렸다. Terraform으로 Kubernetes 클러스터(4노드), Nginx 로드밸런서 VM 2대(keepalived 가상 IP로 이중화), MySQL VM, 부하 생성기 VM을 만들고 앱을 배포했다. 앱은 과제 전에 만든 기존 프로젝트이고 이번 과제에서 새로 한 일은 인프라 설계, 구축, 측정, 시나리오 대응이다.
+정각에 접속이 몰리는 수강신청 연습 서비스를 Solid Cloud에 배포했다. 성능과 확장을 1순위, 가용성을 2순위로 두고 Terraform으로 Kubernetes 4노드, MySQL VM, Nginx LB 2대와 keepalived 가상 IP를 구성했다.
 
-500명이 정각에 몰리는 시험에서 처음 6.32%가 실패했다. 원인은 LB 연결 한도(768)였고, 한도를 올리자 실패가 0%가 됐다. 이때 전체 p95는 1.94초, 오픈 1초 구간 요청률은 1,509 req/s였다. S2 최종 계측에서는 50 VU에서 500 VU로 늘리자 전체 HTTP 요청이 1,100건에서 11,000건으로 정확히 10배가 됐다. 실패는 0건과 0건, 500 VU 전체 p95는 907 ms였다. 정적 파일은 LB에서 캐시해서 같은 요청 24,001건 중 12건만 앱 파드에 닿았고, 파드 CPU 합계는 평균 701m에서 16m로 줄었다. 장애 시험(S1)에서는 파드가 1개일 때 파드 삭제로 31초 동안 요청 16.34%가 실패했고, 파드를 3개 이상 두고 PDB를 걸자 0%가 됐다. 워커 노드를 막아도 27,001건 중 1건만 실패했다. 같은 DB VM에서 71.5KB 덤프와 binlog를 재생하는 데 1.5초가 걸렸다. 비교한 두 테이블의 행 수(951/3,295)는 사고 시점과 같았다. Solid Cloud에서는 덤프와 binlog를 부하 생성기 VM에 복사해 두고 DB의 MySQL을 멈춘 뒤, 그 복사본만으로 임시 VM에 DB와 앱을 복구했다. 5초 주기로 복사했을 때는 두 시험 모두 신청 18건이 유실됐다. binlog를 실시간으로 전송하게 바꾸자 3회 모두 유실 0건, RPO 0초였고, MySQL 중지 완료부터 앱 응답까지 167.7~175.2초가 걸렸다. 정적 분석은 Trivy K8s 14건을 2건으로 줄였고 Gitleaks와 TFLint는 0건이다. 시험을 모두 마친 뒤 Prometheus와 Grafana를 설치해 부하 중 파드 CPU가 기록되는 것을 확인했다(6.3절). 구성, 부하, 장애 장면은 자막을 넣은 시연 영상 `docs/demo.mp4`(4분 19초)에 담았다.
+| 시험 | 주요 결과 |
+|---|---|
+| 부하와 캐시 | 500 VU에서 LB 연결 한도를 높이자 실패율이 6.32%에서 0%로 줄었다. S2에서는 전체 HTTP 요청을 1,100건에서 11,000건으로 늘려도 실패가 0건이었다. 정적 파일 캐시 적용 뒤 24,001건 중 12건만 앱에 도달했다. |
+| 장애 | S1에서 파드를 3개 이상으로 늘리고 분산과 PDB를 적용한 뒤, 파드 삭제 시험 실패율이 16.34%에서 0%로 줄었다. LB의 VM 네트워크 단절 시험에서는 백업 LB가 가상 IP를 넘겨받았고 연속 실패 구간은 3.0초였다. |
+| 복구 | binlog 연속 전송을 켠 MySQL 정상 중지 시험 3회에서 표식 기준 RPO는 0.000초였다. 중지 완료부터 임시 VM의 `/battle`이 HTTP 200을 반환하기까지 167.7~175.2초가 걸렸다. |
 
-남은 문제는 신청 쓰기다. 신청 쓰기가 좌석 한 행에 직렬화돼서 500명일 때 신청 p95가 시험마다 1.68~10.5초로 흔들렸고, 앱을 바꾸지 않고는 줄이지 못했다. LB는 두 대와 가상 IP로 이중화했다. 컨트롤 플레인과 DB는 각각 한 대라 장애 시 수동 복구가 필요하다.
+500 VU에서 신청 p95는 시험마다 1.68~10.5초로 달랐다. 좌석 쓰기가 한 행에 몰렸고, 컨트롤 플레인과 DB도 각각 한 대라 장애 시 수동 복구가 필요하다. 주요 장면은 4분 19초 분량의 `docs/demo.mp4`에 담았다.
+"""
+
+AI_USE = """# 9. AI 활용
+
+## 9.1 사용 범위와 실행 규칙
+과제 안내서, W9~W14 실습 자료와 기존 앱 문서를 먼저 주고 `CLAUDE.md`에 작업 규칙을 적었다. AI는 Terraform, cloud-init, Kubernetes 매니페스트와 시험 스크립트 초안에 사용했다. `terraform fmt`와 `validate`를 통과한 뒤 적용 전 `plan`에서 변경 대상을 확인했다. `apply`, `destroy`, `-replace`는 기본적으로 내가 실행했고, 캐시 시험과 LB 교체를 예외로 맡겼을 때는 AI가 `plan`에서 LB 자원만 바뀌는지 확인했고, 나는 커밋과 증거 파일로 적용 결과를 검토했다. 비밀 값은 Keychain에서 환경변수로 전달했다.
+
+## 9.2 발견한 오류와 수정
+| 사례 | 어떻게 확인하고 고쳤나 |
+|---|---|
+| NetworkPolicy 적용 후 간헐적 연결 실패 | 단일 HTTP 200 뒤 300 rps를 걸자 24%가 실패했다. LB 로그에서 타임아웃을 확인하고 노드 간 전달에 쓰는 파드 대역을 허용했다. 재시험에서 300 rps와 600 rps 모두 실패가 0건이었다. |
+| 장애가 걸리지 않은 노드 시험 | 첫 실행에서는 런타임을 중지해도 컨테이너가 계속 요청을 처리했다. 노드와 LB 로그로 실제 차단 여부를 확인하고 차단 위치를 수정한 뒤 다시 시험했다. |
+| binlog가 반영되지 않은 복구 | 덤프 복원만으로 성공처럼 보였으나, 사고 시점과 복구 후의 행 수가 달랐다. DB 이름 변경 뒤 필터가 적용되는 순서를 확인해 복구 스크립트를 고쳤다. |
+| LB 장애 시간 집계 오류 | 1초 타임아웃을 시작 시각으로만 묶어 연속 장애를 단발 실패로 집계했다. keepalived 상태 전환 기록과 대조해 종료 시각까지 반영하도록 수정하고 다시 시험했다. |
+
+## 9.3 결과 확인
+S2의 반복 횟수, HTTP 요청 수, p95는 k6 JSON에서 확인하고 신청 결과는 MySQL 좌석 합계와 대조했다. 복구는 행 수와 표식을 비교해 확인했다. 가격은 AWS 공식 가격표로 대조했다. 실행 지침과 전체 오류 사례 24건은 제출물의 `ai-log.md`에 있다.
 """
 
 LIMITS = """# 10. 한계와 향후 과제
 | 항목 | 상태 | 다음 단계 |
 |---|---|---|
-| 좌석 한 행 `UPDATE` 직렬화 | 미해결, 신청 p95 불안정 | 좌석 카운터를 Redis 등으로 분리하거나 접수 큐로 일괄 반영 (앱 변경 필요) |
+| 좌석 한 행 `UPDATE` 직렬화 | 미해결, 신청 p95 불안정 | 앱을 바꿔 좌석 카운터를 Redis 등으로 분리하거나 접수 큐로 일괄 반영 |
 | 컨트롤 플레인, DB 단일 구성 | 수용 위험 | DB 복제본, HA 컨트롤 플레인 (쿼터와 비용) |
 | LB 두 대가 같은 네트워크, 가상 IP를 수동 지정 | 가상 IP 충돌 가능, 영역 장애는 못 막음 | 영역을 나눈 배치와 가상 IP 예약 |
-| 외부 복사가 시험 스크립트로만 이뤄짐 | 상시 예약 없음 | cron 등으로 주기 복사, 큰 데이터로 RTO 재측정 |
+| 외부 복사와 복구 | 시험에서 검증, 상시 전송 미구축 | binlog 연속 전송을 상시 서비스로 운영하고 큰 데이터로 RTO 재측정 |
 | 모니터링 | 시험 후 Prometheus/Grafana 설치, 경보 규칙과 LB·DB 지표 수집은 없음 | LB 연결 수와 5xx 경보 추가 |
-| 부하 생성기 1 vCPU | 500 VU가 측정 상한 | 부하 생성기 증설로 1,000 VU 이상 측정 |
+| 부하 생성기 1 vCPU | 현재 환경에서 실측한 최대 부하는 500 VU | 부하 생성기 증설로 1,000 VU 이상 측정 |
 | 반복성 | 500 VU 지연이 시험마다 흔들림 | 같은 조건으로 5회 이상 반복해 분산 보고 |
 | 워커 IP 수동 입력 | 공급자 제약 | CloudStack API로 조회하는 스크립트 |
 """
@@ -76,17 +97,25 @@ def retitle(block: str, new_title: str, demote: bool = False) -> str:
 SLO_RESULT = """## 6.2 달성 결과
 | SLI | SLO | 결과 | 판정 |
 |---|---|---|---|
-| 가용성 | ≥ 99.9% | 200명 0.00% 실패. 500명은 처음 6.32%(LB 한도), 조치 뒤 0.00% | 조치 후 충족 |
+| 가용성 | > 99.9% | 200명 0.00% 실패. 500명은 처음 6.32%(LB 한도), 조치 뒤 0.00% | 조치 후 충족 |
 | 지연 (전체 p95) | < 2 s | 200명 389~684 ms. 500명은 0.83~5.59 s | 200명 충족, 500명 일관성 없음 |
 | 신청 정합성 | 초과 0건 | 정원 초과 신청 0건 (200명 63건, 500명 153건) | 충족 |
 | 복구 (파드와 노드 장애) | < 0.1% | 파드 삭제 0.00%, 워커 노드 차단 0.004% | 충족 |
 
-500명의 지연 SLO는 일관되게 지키지 못했다. 원인은 좌석 한 행에 걸리는 `UPDATE` 직렬화이고 앱을 바꾸지 않고는 풀지 못했다.
+500명 시험에서 지연 SLO 충족 여부는 실행마다 달랐다. 좌석 한 행에 걸리는 `UPDATE`가 직렬화됐고 앱을 바꾸지 않고는 이 병목을 풀지 못했다.
 """
 
 
+def format_word_heading(match: re.Match) -> str:
+    start, properties, end = match.groups()
+    # Word shows a black formatting mark beside paragraphs with these pagination options.
+    properties = re.sub(r"<w:(?:keepNext|keepLines)\b[^>]*/>", "", properties)
+    properties = re.sub(r"<w:color\b[^>]*/>", '<w:color w:val="000000" />', properties)
+    return start + properties + end
+
+
 def make_reference_docx(path: Path) -> None:
-    """Patch pandoc's default reference.docx: A4 page, Korean language, gridded compact tables."""
+    """Patch pandoc's reference document for A4, Korean, black headings and compact tables."""
     default = subprocess.run(["pandoc", "--print-default-data-file", "reference.docx"],
                              check=True, capture_output=True).stdout
     border = "".join(f'<w:{s} w:val="single" w:sz="4" w:space="0" w:color="999999"/>'
@@ -112,6 +141,15 @@ def make_reference_docx(path: Path) -> None:
                 text = data.decode()
                 assert text.count(old) == 1, f"reference.docx patch target changed: {item.filename}: {old[:40]}"
                 data = text.replace(old, new).encode()
+            if item.filename == "word/styles.xml":
+                styles, count = re.subn(
+                    r'(<w:style\b[^>]*w:styleId="Heading[1-9]"[^>]*>)(.*?)(</w:style>)',
+                    format_word_heading,
+                    data.decode(),
+                    flags=re.S,
+                )
+                assert count == 9, "Expected nine heading styles in pandoc's reference.docx"
+                data = styles.encode()
             dst.writestr(item, data)
 
 
@@ -124,18 +162,11 @@ def main() -> None:
     biz = (DOCS / "business.md").read_text()
     s1 = (ROOT / "scenarios" / "S1-failure.md").read_text()
     s2 = (ROOT / "scenarios" / "S2-growth.md").read_text()
-    ai = (ROOT / "ai-log.md").read_text()
-    ai = re.sub(r"^# .*\n", "", ai, count=1, flags=re.M)
-    for en, ko in [("Working rules given to the AI", "9.1 AI에게 준 지침"), ("What the AI did", "9.2 AI가 한 일"),
-                   ("Where the AI was wrong (and how I caught it)", "9.3 AI의 실수와 발견 방법"),
-                   ("How I checked AI output", "9.4 결과 검증 방법")]:
-        ai = ai.replace("## " + en, "## " + ko)
-
     s2_body = "\n".join(s2.split("\n")[1:]).strip("\n")
     s1_body = "\n".join(s1.split("\n")[1:]).strip("\n")
     s2_body = re.sub(r"^## ", "### ", s2_body, flags=re.M)
     s1_body = re.sub(r"^## ", "### ", s1_body, flags=re.M)
-    ch4 = ("# 4. 부하 시험\n\n모든 수치의 원본은 `evidence/` 아래 파일이다.\n\n"
+    ch4 = ("# 4. 부하 시험\n\n시험 수치의 원본은 모두 `evidence/`에 있다.\n\n"
            + retitle(slice_h2(ops, "## 4.2 부하 시험 결과"), "## 4.1 기준선과 500명 시험") + "\n"
            + "## 4.2 시나리오 S2: 성장 대응\n\n" + s2_body + "\n")
     ch5 = ("# 5. 장애 시험\n\n"
@@ -151,8 +182,7 @@ def main() -> None:
            + cost + "\n"
            + retitle(slice_h2(biz, "## 7.3"), "## 8.4 운영 구성별 월 비용").replace("`docs/operations.md` 4.5절", "8.3절") + "\n"
            + retitle(biz[biz.index("## 7.4"):biz.index("## 7.5")].rstrip() + "\n", "## 8.5 확장 로드맵과 위험") + "\n")
-    ch9 = "# 9. AI 활용\n" + ai
-    parts = [TITLE, req, des, bld, ch4, ch5, ch6, sec, ch8, ch9, LIMITS]
+    parts = [TITLE, req, des, bld, ch4, ch5, ch6, sec, ch8, AI_USE, LIMITS]
     report = "\n\n".join(parts)
     rebuild = DOCS / "rebuild_result.txt"
     report = report.replace("REBUILD_RESULT", rebuild.read_text().strip() if rebuild.exists() else "아직 실측하지 않았다. 부분 재생성은 위 표에 실측했다(VM 1대 22 s, LB 교체 22 s, 클러스터 포함 전체 apply 4 m 53 s). destroy부터 서비스 응답까지의 전 구간 시간은 미측정이다.")
