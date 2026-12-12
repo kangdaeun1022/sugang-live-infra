@@ -23,6 +23,9 @@ Every third-party component used by this project, with version, license and sour
 | containerd | 1.7.18 | Apache-2.0 | https://containerd.io |
 | metrics-server (Helm chart) | chart 3.14.0 | Apache-2.0 | https://github.com/kubernetes-sigs/metrics-server |
 | Helm | v3, latest at install | Apache-2.0 | https://helm.sh |
+| kube-prometheus-stack (Helm chart) | 96.2.0 | Apache-2.0 | [Chart source and license metadata](https://raw.githubusercontent.com/prometheus-community/helm-charts/kube-prometheus-stack-96.2.0/charts/kube-prometheus-stack/Chart.yaml), [upstream license](https://github.com/prometheus-community/helm-charts/blob/main/LICENSE) |
+| Prometheus | 3.17.0 (chart default) | [Apache-2.0](https://github.com/prometheus/prometheus/blob/main/LICENSE) | [Upstream source](https://github.com/prometheus/prometheus), [chart values](https://raw.githubusercontent.com/prometheus-community/helm-charts/kube-prometheus-stack-96.2.0/charts/kube-prometheus-stack/values.yaml) |
+| Grafana OSS | 13.4.0 (Grafana Helm chart 15.0.0 default) | [AGPL-3.0-only](https://github.com/grafana/grafana/blob/main/LICENSING.md) | [Upstream source](https://github.com/grafana/grafana), [chart metadata](https://raw.githubusercontent.com/grafana-community/helm-charts/grafana-15.0.0/charts/grafana/Chart.yaml) |
 | MySQL Server | 8.0.46 (Ubuntu 24.04 package) | GPL-2.0 | https://www.mysql.com |
 | MySQL Server (local recovery drill) | 8.0.45 (Docker `mysql:8.0` image at rehearsal time) | GPL-2.0 | https://hub.docker.com/_/mysql |
 | Nginx | 1.24.0 (Ubuntu 24.04 package) | BSD-2-Clause | https://nginx.org |

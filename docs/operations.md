@@ -141,3 +141,5 @@ LB가 1대일 때는 월 $132였다. 참가자 1,000명 라운드는 실측 피�
 ![Grafana 파드 CPU·메모리 대시보드 (50 VU 부하, 22:04~22:11)](../evidence/monitoring/2026-12-11-grafana-sugang-pods.jpg)
 
 경보 규칙은 만들지 않았다. S2 시험 결과를 보면 실서비스에서는 LB 연결 수(`/nginx_status`)와 5xx 비율 경보를 추가해야 한다.
+
+kube-prometheus-stack과 Prometheus는 Apache-2.0, Grafana OSS는 AGPL-3.0-only로 배포된다. 상세 버전과 출처는 `THIRD_PARTY.md`에 정리했다. [kube-prometheus-stack](https://raw.githubusercontent.com/prometheus-community/helm-charts/kube-prometheus-stack-96.2.0/charts/kube-prometheus-stack/Chart.yaml) · [Prometheus](https://github.com/prometheus/prometheus/blob/main/LICENSE) · [Grafana OSS](https://github.com/grafana/grafana/blob/main/LICENSING.md)
