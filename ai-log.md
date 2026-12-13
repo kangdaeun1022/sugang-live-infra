@@ -2,7 +2,7 @@
 
 ## AI에게 준 작업 규칙
 - 작업 시작 전에 저장소 루트의 `CLAUDE.md`를 AI에게 작업 지침으로 제공했다.
-- 스펙을 먼저 준다: 과제 안내서(채점 기준), W9~W14 실습 PDF, 기존 sugang-live 문서.
+- 스펙을 먼저 준다: 기존 sugang-live 문서.
 - Terraform 작업 규칙은 `terraform fmt`와 `validate`를 통과하고, 사람이 `plan`을 읽은 뒤에 `apply`하는 것이었다.
 - `apply`, `destroy`, `-replace`는 기본적으로 내가 내 터미널에서 실행했다. 비밀 값은 macOS Keychain에서 환경변수로 전달하고 AI 대화에 넣지 않도록 했다. 캐시 시험과 LB 교체는 내가 AI에게 실행을 맡겼다. 이때는 AI가 `plan` 요약(추가, 변경, 삭제 수)을 먼저 읽고 LB 자원만 바뀌는지 확인한 뒤 적용했다. 키는 Keychain에서 읽되 출력하지 않게 했고, 나는 커밋과 증거 파일로 결과를 다시 확인했다.
 

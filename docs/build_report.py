@@ -17,11 +17,19 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
+COVER = """# 인프라설계및구축
+
+![단국대학교 교표](../evidence/figures/report-cover-emblem.png)
+
+- **과목명** 인프라설계및구축
+- **담당교수** 남재현교수님
+- **학과** 컴퓨터공학과
+- **학번** 32220018
+- **이름** 강대운
+- **제출일** 26.12.13
+"""
+
 TITLE = """# 인프라 설계 및 구축 최종 과제 보고서
-
-sugang-live는 정각에 접속자가 몰리는 수강신청을 연습하는 서비스다. Solid Cloud에 이 서비스를 올린 과정을 정리했다. 학번 32220018, 컴퓨터공학과. 소스와 증거는 README.md에 적은 저장소에 있다.
-
----
 
 ## 0. 요약
 
@@ -39,7 +47,7 @@ sugang-live는 정각에 접속자가 몰리는 수강신청을 연습하는 서
 AI_USE = """# 9. AI 활용
 
 ## 9.1 사용 범위와 실행 규칙
-과제 안내서, W9~W14 실습 자료와 기존 앱 문서를 먼저 주고 `CLAUDE.md`에 작업 규칙을 적었다. AI는 Terraform, cloud-init, Kubernetes 매니페스트와 시험 스크립트 초안에 사용했다. `terraform fmt`와 `validate`를 통과한 뒤 적용 전 `plan`에서 변경 대상을 확인했다. `apply`, `destroy`, `-replace`는 기본적으로 내가 실행했고, 캐시 시험과 LB 교체를 예외로 맡겼을 때는 AI가 `plan`에서 LB 자원만 바뀌는지 확인했고, 나는 커밋과 증거 파일로 적용 결과를 검토했다. 비밀 값은 Keychain에서 환경변수로 전달했다.
+과제 안내서, W9~W14 실습 자료와 기존 앱 문서를 참고하고 `CLAUDE.md`에 작업 규칙을 적었다. AI는 Terraform, cloud-init, Kubernetes 매니페스트와 시험 스크립트 초안에 사용했다. `terraform fmt`와 `validate`를 통과한 뒤 적용 전 `plan`에서 변경 대상을 확인했다. `apply`, `destroy`, `-replace`는 기본적으로 내가 실행했고, 캐시 시험과 LB 교체를 예외로 맡겼을 때는 AI가 `plan`에서 LB 자원만 바뀌는지 확인했고, 나는 커밋과 증거 파일로 적용 결과를 검토했다. 비밀 값은 Keychain에서 환경변수로 전달했다.
 
 ## 9.2 발견한 오류와 수정
 | 사례 | 어떻게 확인하고 고쳤나 |
@@ -182,7 +190,7 @@ def main() -> None:
            + cost + "\n"
            + retitle(slice_h2(biz, "## 7.3"), "## 8.4 운영 구성별 월 비용").replace("`docs/operations.md` 4.5절", "8.3절") + "\n"
            + retitle(biz[biz.index("## 7.4"):biz.index("## 7.5")].rstrip() + "\n", "## 8.5 확장 로드맵과 위험") + "\n")
-    parts = [TITLE, req, des, bld, ch4, ch5, ch6, sec, ch8, AI_USE, LIMITS]
+    parts = [COVER, TITLE, req, des, bld, ch4, ch5, ch6, sec, ch8, AI_USE, LIMITS]
     report = "\n\n".join(parts)
     rebuild = DOCS / "rebuild_result.txt"
     report = report.replace("REBUILD_RESULT", rebuild.read_text().strip() if rebuild.exists() else "아직 실측하지 않았다. 부분 재생성은 위 표에 실측했다(VM 1대 22 s, LB 교체 22 s, 클러스터 포함 전체 apply 4 m 53 s). destroy부터 서비스 응답까지의 전 구간 시간은 미측정이다.")
@@ -204,11 +212,18 @@ def main() -> None:
             "code{background:none;font-family:Menlo,monospace;font-size:9pt;color:#222}"
             "pre{background:none;border-left:3px solid #ccc;padding:2px 10px;overflow-x:auto}"
             "@page{size:A4;margin:16mm}"
+            "section#인프라설계및구축{break-after:page;break-inside:avoid;text-align:center;padding-top:9mm}"
+            "section#인프라설계및구축 h1{border:0;margin:0;font-size:39pt}"
+            "section#인프라설계및구축 img{margin:28mm auto 0;width:109mm;height:auto}"
+            "section#인프라설계및구축 ul{width:79mm;margin:10mm auto 0;padding:0;list-style:none;text-align:left}"
+            "section#인프라설계및구축 li{display:grid;grid-template-columns:28mm 1fr;gap:2mm;"
+            "font-size:13pt;line-height:1.3;padding:2mm 0;border-bottom:1.3pt solid #214864}"
+            "p:has(> img[src*='practice-site-login']) + p {text-align:center;font-size:10pt}"
             "h1,h2,h3{break-after:avoid}h1{border-bottom:2px solid #333;padding-bottom:4px}"
             "p,li{orphans:3;widows:3}img,pre.mermaid,tr{break-inside:avoid}img{max-width:72%;display:block;margin:6px auto}"
             "img[src*='fig-architecture']{max-width:88%}"
             "img[src*='/evidence/screens/']{width:48%;max-width:48%;display:inline-block;margin:0 0.5%;vertical-align:top}")
-        subprocess.run(["pandoc", str(out / "r.md"), "-f", "gfm", "-t", "html5", "-s",
+        subprocess.run(["pandoc", str(out / "r.md"), "-f", "gfm", "-t", "html5", "-s", "--section-divs",
                         "--metadata", "pagetitle=최종 과제 보고서", "-c", "r.css", "-H", str(out / "head.html"),
                         "--resource-path", str(out), "-o", str(out / "r.html")], check=True)
         pdf = out / "REPORT.pdf"
